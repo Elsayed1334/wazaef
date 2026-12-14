@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101c31">
+<title>تقرير السوق وردود التقديم — مهنة MIHNA</title>
+<meta name="description" content="نبض إعلانات المحاسبة في السعودية ومصر: عدد الإعلانات، الجديد منها، المدن، المستويات، الرواتب المعلنة — وردود تقديماتك المسجلة على جهازك.">
+<link rel="canonical" href="https://elsayed1334.github.io/wazaef/market.html">
+<link rel="icon" href="data:," id="favicon">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand">
+      <img class="brand-logo" id="brand-logo" alt="مهنة — MIHNA" width="132" height="60">
+      <div class="brand-txt"><h1>تقرير السوق</h1><span>نبض إعلانات المحاسبة + ردود تقديماتك · مهنة MIHNA</span></div>
+    </div>
+    <div class="head-side"><a class="btn ghost sm" href="./">رجوع للوظائف</a></div>
+  </div>
+  <div class="wrap">
+    <nav class="xnet" aria-label="مواقع شبكة إتقان">
+      <b>شبكة إتقان</b>
+      <a href="https://itqan-ifrs.com/">IFRS</a>
+      <a href="https://elsayed1334.github.io/zomala/">SOCPA</a>
+      <a href="https://elsayed1334.github.io/mizan/">ميزان</a>
+      <a href="./">وظائف</a>
+      <a href="interview/">مقابلات</a>
+      <a href="salary/">رواتب</a>
+      <a href="match.html">سيرتك مقابل السوق</a>
+      <a href="market.html" class="cur" aria-current="page">تقرير السوق</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h2>السوق النهاردة، وردود تقديماتك</h2>
+    <p>كل رقم هنا محسوب من قايمة الوظائف الحالية (إعلانات محاسبة متاحة على تنقيب) أو من سجل تقديماتك المحفوظ على جهازك. مفيش تقديرات ولا أرقام سوق عامة، ولو العينة صغيرة بنقولها.</p>
+    <div class="stats">
+      <div class="stat"><b id="s-total">—</b><span>إعلان متاح دلوقتي</span></div>
+      <div class="stat"><b id="s-week">—</b><span>جديد آخر ٧ أيام</span></div>
+      <div class="stat"><b id="s-sa">—</b><span>في السعودية</span></div>
+      <div class="stat"><b id="s-eg">—</b><span>في مصر</span></div>
+      <div class="stat"><b id="s-salary">—</b><span>إعلان فيه راتب معلن</span></div>
+    </div>
+    <p class="cv-hint" id="stamp">جارٍ تحميل بيانات السوق…</p>
+  </section>
+
+  <section class="cv-card">
+    <div class="cv-head"><h3>ردود تقديماتك</h3><span class="cv-status" id="apps-stamp"></span></div>
+    <div class="stats" id="apps-stats">
+      <div class="stat"><b id="a-total">—</b><span>قدمت على</span></div>
+      <div class="stat"><b id="a-called">—</b><span>اتصلوا</span></div>
+      <div class="stat"><b id="a-interview">—</b><span>مقابلة</span></div>
+      <div class="stat"><b id="a-rejected">—</b><span>مرفوض</span></div>
+      <div class="stat"><b id="a-rate">—</b><span>نسبة الردود</span></div>
+    </div>
+    <p class="cv-hint" id="apps-note">—</p>
+    <div id="apps-list"></div>
+  </section>
+
+  <section id="days"></section>
+  <section id="cities"></section>
+  <section id="levels"></section>
+  <section id="pay"></section>
+
+  <section class="how">
+    <h3>المصدر والمنهج</h3>
+    <p>المصدر: إعلانات وظائف المحاسبة المتاحة على <b>تنقيب</b> اللي الموقع بيجمعها ويتأكد إن صفحة كل إعلان لسه شغالة. تاريخ آخر تحديث للقايمة مكتوب فوق.</p>
+    <p>«جديد آخر ٧ أيام» معناه الإعلان تاريخ نشره خلال آخر ٧ أيام. «نسبة الردود» محسوبة من تقديماتك اللي مسجلها على الجهاز: (اتصلوا + مقابلة + مرفوض) ÷ إجمالي اللي قدمت عليه. الأرقام دي بتتحدث مع تحديث قايمة الوظائف، ومفيش أي بيانات بتتبعت من جهازك.</p>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap"><p class="foot-note">مهنة — MIHNA · تقرير السوق محسوب من إعلانات تنقيب المتاحة، وردود التقديم من سجلك المحفوظ على جهازك.</p></div></footer>
+
+<script src="logo-data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var jobs = [], generated = null, loaded = false;
+  var el = function (id) { return document.getElementById(id); };
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+  function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } }
+  function acctKey(k) { var s = lsGet("wazaef.session.v1", null); return "wazaef.v2." + (s && s.email ? s.email.toLowerCase() : "guest") + "." + k; }
+  function apps() { return lsGet(acctKey("apps"), lsGet("wazaef.apps.v1", {})); }
+  function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
+  function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }); var m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); }
+  function cur(c) { return c === "EG" ? "ج.م" : "ر.س"; }
+  function safeUrl(u) { return typeof u === "string" && /^https:\/\//i.test(u) ? u : ""; }
+  function dstr(d) { return d.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" }); }
+  function ymd(d) { return d.toISOString().slice(0, 10); }
+
+  function bar(n, max) {
+    var w = max ? Math.max(3, Math.round((n / max) * 100)) : 0;
+    return '<div style="height:8px;border-radius:6px;background:#e8ecf3;overflow:hidden;margin-top:6px"><div style="height:8px;width:' + w + '%;background:#c9a227"></div></div>';
+  }
+
+  function statBox(title, rows, max, note) {
+    var html = '<h3 class="sub-h">' + esc(title) + "</h3>";
+    if (note) html += '<p class="cv-hint">' + esc(note) + "</p>";
+    if (!rows.length) return html + '<p class="muted">مفيش بيانات كفاية.</p>';
+    html += '<div class="qa-list">';
+    rows.forEach(function (r) {
+      html += '<article class="qa"><div class="qa-top"><span class="badge">' + esc(r.label) + '</span><span class="badge lvl">' + fmt(r.n) + " إعلان · " + pct(r.n, max.total) + "%</span></div>" + bar(r.n, max.n) + "</article>";
+    });
+    return html + "</div>";
+  }
+
+  function render() {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var sa = jobs.filter(function (j) { return j.country === "SA"; });
+    var eg = jobs.filter(function (j) { return j.country === "EG"; });
+    var weekAgo = new Date(today.getTime() - 6 * 864e5);
+    var week = jobs.filter(function (j) { return j.date && new Date(j.date + "T00:00:00") >= weekAgo; });
+    var sal = jobs.filter(function (j) { return j.salary && j.salary.min; });
+
+    el("s-total").textContent = fmt(jobs.length);
+    el("s-week").textContent = fmt(week.length);
+    el("s-sa").textContent = fmt(sa.length);
+    el("s-eg").textContent = fmt(eg.length);
+    el("s-salary").textContent = fmt(sal.length);
+    var g = generated ? new Date(generated) : null;
+    el("stamp").textContent = g ? "آخر تحديث للقايمة: " + g.toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + " · " + fmt(jobs.length) + " إعلان" : "";
+
+    /* يوم بيوم */
+    var days = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(today.getTime() - i * 864e5), k = ymd(d);
+      days.push({ label: dstr(d), n: jobs.filter(function (j) { return j.date === k; }).length });
+    }
+    var dmax = Math.max.apply(null, days.map(function (x) { return x.n; }).concat([1]));
+    el("days").innerHTML = statBox("إعلانات جديدة يوم بيوم (آخر ٧ أيام)", days, { n: dmax, total: jobs.length }, "عدد الإعلانات اللي تاريخ نشرها في اليوم ده، من إجمالي " + fmt(jobs.length) + " إعلان متاح.");
+
+    /* المدن */
+    var city = {};
+    jobs.forEach(function (j) { var k = (j.city || "غير محدد") + "|" + j.country; city[k] = (city[k] || 0) + 1; });
+    var crows = Object.keys(city).map(function (k) { return { label: k.split("|")[0] + " · " + (k.split("|")[1] === "SA" ? "السعودية" : "مصر"), n: city[k] }; })
+      .sort(function (a, b) { return b.n - a.n; }).slice(0, 10);
+    var cmax = crows.length ? crows[0].n : 1;
+    el("cities").innerHTML = statBox("أكتر ١٠ مدن فيها إعلانات", crows, { n: cmax, total: jobs.length }, "المدينة زي ما مكتوبة في الإعلان.");
+
+    /* المستويات */
+    var lv = {};
+    jobs.forEach(function (j) { var k = j.level || "غير محدد"; lv[k] = (lv[k] || 0) + 1; });
+    var lrows = Object.keys(lv).map(function (k) { return { label: k, n: lv[k] }; }).sort(function (a, b) { return b.n - a.n; });
+    el("levels").innerHTML = statBox("توزيع الإعلانات على المستوى", lrows, { n: lrows.length ? lrows[0].n : 1, total: jobs.length }, "المستوى مستنتج من عنوان الإعلان وسنوات الخبرة المذكورة فيه.");
+
+    /* الرواتب */
+    var pay = "";
+    ["SA", "EG"].forEach(function (c) {
+      var list = sal.filter(function (j) { return j.country === c; });
+      var mids = list.map(function (j) { return Math.round((j.salary.min + j.salary.max) / 2); });
+      pay += '<h3 class="sub-h">' + (c === "SA" ? "السعودية" : "مصر") + " — " + cur(c) + "</h3>";
+      if (list.length < 3) {
+        pay += '<p class="muted">بيانات غير كافية (أقل من ٣ إعلانات فيها راتب).</p>';
+        return;
+      }
+      pay += '<div class="qa-list"><article class="qa"><div class="qa-top"><span class="badge">وسيط الرواتب المعلنة</span><span class="badge lvl">' + list.length + " إعلان</span></div>" +
+        "<h3>" + fmt(median(mids)) + " " + cur(c) + "</h3><p>محسوب من " + list.length + " إعلان كتب فيه صاحب العمل راتب صريح. مثال: " +
+        esc(list[0].title) + " — " + esc(list[0].salary.raw) + (safeUrl(list[0].url) ? ' · <a href="' + esc(list[0].url) + '" target="_blank" rel="noopener nofollow">صفحة الإعلان</a>' : "") +
+        "</p></article></div>";
+    });
+    el("pay").innerHTML = '<h3 class="sub-h">الرواتب المعلنة</h3><p class="cv-hint">' + fmt(sal.length) + " إعلان من " + fmt(jobs.length) + " فيه راتب مكتوب. الباقي مش ذاكر راتب، فالأرقام دي مش متوسط السوق كله.</p>" + pay;
+
+    renderApps();
+  }
+
+  function renderApps() {
+    var a = apps(), ids = Object.keys(a);
+    var c = [0, 0, 0, 0];
+    ids.forEach(function (id) { var x = a[id]; if (x && c[x.status] != null) c[x.status]++; });
+    var total = ids.length;
+    var responses = c[1] + c[2] + c[3];
+    el("a-total").textContent = fmt(total);
+    el("a-called").textContent = fmt(c[1]);
+    el("a-interview").textContent = fmt(c[2]);
+    el("a-rejected").textContent = fmt(c[3]);
+    el("a-rate").textContent = total ? pct(responses, total) + "%" : "—";
+    el("apps-stamp").textContent = total ? fmt(total) + " تقديم مسجل" : "مفيش تقديمات مسجلة";
+
+    if (!total) {
+      el("apps-note").textContent = "لسه مسجلتش أي تقديم. على صفحة الوظائف دوس «قدمت» على أي وظيفة، والحالة هتظهر هنا.";
+      el("apps-list").innerHTML = "";
+      return;
+    }
+    var days = ids.map(function (id) { return Math.floor((Date.now() - (a[id].ts || Date.now())) / 864e5); });
+    var avg = Math.round(days.reduce(function (x, y) { return x + y; }, 0) / days.length);
+    el("apps-note").textContent = "متوسط الأيام من التقديم: " + fmt(avg) + " يوم · نسبة الردود = (اتصلوا + مقابلة + مرفوض) ÷ إجمالي التقديمات.";
+
+    var byId = {};
+    jobs.forEach(function (j) { byId[j.id] = j; });
+    var names = ["قدمت", "اتصلوا", "مقابلة", "مرفوض"];
+    var rows = ids.sort(function (x, y) { return (a[y].ts || 0) - (a[x].ts || 0); }).slice(0, 20).map(function (id) {
+      var j = byId[id] || { title: "#" + id, company: "" }, x = a[id];
+      var d = new Date(x.ts || Date.now());
+      return '<div class="trk-row"><div class="trk-main"><b>' + esc(j.title) + "</b><span>" + esc(j.company || "") + " · " + d.toLocaleDateString("ar-EG") + " · " + esc(names[x.status] || "") + "</span></div>" +
+        (safeUrl(j.url) ? '<a class="btn-mini" href="' + esc(j.url) + '" target="_blank" rel="noopener nofollow">↗</a>' : "") + "</div>";
+    });
+    el("apps-list").innerHTML = '<div class="qa-list" style="margin-top:10px">' + rows.join("") + "</div>";
+  }
+
+  function load() {
+    fetch("jobs.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { jobs = d.jobs || []; generated = d.generated_at; loaded = true; render(); })
+      .catch(function () { el("stamp").textContent = "مش قادر أحمّل بيانات السوق دلوقتي. جرّب تحديث الصفحة."; });
+  }
+
+  load();
+  window.addEventListener("storage", function () { if (loaded) renderApps(); });
+  document.addEventListener("visibilitychange", function () { if (loaded && !document.hidden) renderApps(); });
+})();
+
+</script>
+</body>
+</html>
