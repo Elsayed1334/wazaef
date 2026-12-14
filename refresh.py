@@ -130,6 +130,21 @@ def summarize(desc_html, title):
     return out
 
 
+def parse_salary(raw):
+    """Tanqeeb gives salaries like 'ر.س ٤٠٠٠ - ٦٠٠٠' or 'ج.م ٨٠٠٠'."""
+    if not raw:
+        return None
+    t = raw.translate(AR_DIGITS)
+    nums = [int(n.replace(",", "")) for n in re.findall(r"\d[\d,]{2,7}", t)]
+    if not nums:
+        return None
+    cur = "SAR" if ("ر.س" in raw or "ريال" in raw or "SAR" in raw.upper()) else ("EGP" if ("ج.م" in raw or "جنيه" in raw or "EGP" in raw.upper()) else "")
+    lo, hi = min(nums), max(nums)
+    if lo < 500 or hi > 200000:
+        return None
+    return {"raw": raw, "min": lo, "max": hi, "currency": cur}
+
+
 def clean_title(t):
     t = re.sub(r"\s+", " ", (t or "")).strip()
     t = t.strip("()[]{} -–—|،,")
@@ -199,6 +214,7 @@ def collect():
                     summary = summarize(m.group(1), title) if m else ""
                     city = attr(tag, "job-state")
                     city = CITY_FIX.get(city, city)
+                    sal = parse_salary(attr(tag, "job-salary"))
                     jobs[jid] = {
                         "id": jid,
                         "title": clean_title(title),
@@ -217,6 +233,8 @@ def collect():
                         "url": base + attr(tag, "job-url") if attr(tag, "job-url").startswith("/") else attr(tag, "job-url"),
                         "summary": summary,
                     }
+                    if sal:
+                        jobs[jid]["salary"] = sal
     return jobs
 
 
