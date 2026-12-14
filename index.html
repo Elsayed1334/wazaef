@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101c31">
-<title>وظائف محاسبين في السعودية ومصر — تتحدّث كل ٦ ساعات</title>
+<title>مهنة — MIHNA | وظائف محاسبين في السعودية ومصر</title>
 <meta name="description" content="وظائف محاسبة متاحة فعلاً في السعودية ومصر، متحدّثة كل ٦ ساعات. ارفع سيرتك في المتصفح وشوف نسبة تطابقك مع كل وظيفة، سجّل تقديماتك، وولّد خطاب تقديم. كل حاجة على جهازك.">
 <meta name="keywords" content="وظائف محاسبين, وظائف محاسبة, وظائف محاسب السعودية, وظائف محاسب مصر, accountant jobs Saudi Arabia, accountant jobs Egypt">
 <link rel="canonical" href="https://elsayed1334.github.io/wazaef/">
@@ -12,11 +12,14 @@
 <link rel="alternate" hreflang="en" href="https://elsayed1334.github.io/wazaef/en/">
 <link rel="alternate" hreflang="x-default" href="https://elsayed1334.github.io/wazaef/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="وظائف محاسبين في السعودية ومصر — تتحدّث كل ٦ ساعات">
+<meta property="og:site_name" content="مهنة — MIHNA">
+<meta property="og:image" content="https://elsayed1334.github.io/wazaef/mihna.png">
+<meta property="og:title" content="مهنة — MIHNA | وظائف محاسبين في السعودية ومصر">
 <meta property="og:description" content="وظائف محاسبة متاحة فعلاً، مع مطابقة سيرتك وسجل تقديماتك وخطاب تقديم جاهز — كل حاجة على جهازك.">
 <meta property="og:url" content="https://elsayed1334.github.io/wazaef/">
 <meta property="og:locale" content="ar_SA">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101c31'/%3E%3Ctext x='32' y='45' font-size='34' font-family='Arial' font-weight='bold' fill='%23e3c766' text-anchor='middle'%3E%D9%88%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
@@ -24,13 +27,16 @@
 <header class="top">
   <div class="wrap top-row">
     <div class="brand">
-      <div class="logo" aria-hidden="true">و</div>
+      <img class="brand-logo" src="mihna.png" alt="مهنة — MIHNA" width="150" height="69">
       <div class="brand-txt">
-        <h1>وظائف محاسبين</h1>
-        <span>السعودية ومصر · تحديث كل ٦ ساعات</span>
+        <h1>مهنة</h1>
+        <span>بوابتك لأفضل فرص العمل في مجال المحاسبة · السعودية ومصر · تحديث كل ٦ ساعات</span>
       </div>
     </div>
-    <div class="stamp" id="stamp">جارٍ التحميل…</div>
+    <div class="head-side">
+      <button class="btn ghost sm" id="auth-btn" type="button">دخول بالإيميل</button>
+      <div class="stamp" id="stamp">جارٍ التحميل…</div>
+    </div>
   </div>
   <div class="wrap">
     <nav class="xnet" aria-label="مواقع شبكة إتقان">
@@ -123,6 +129,8 @@
       <span class="trk-chip">مرفوض <b id="trk-c3">0</b></span>
     </div>
     <div id="trk-list" class="trk-list"></div>
+    <h4 class="sub-h">الوظائف المحفوظة <span class="trk-chip"><b id="sav-count">0</b></span></h4>
+    <div id="sav-list" class="trk-list"></div>
     <p class="cv-hint">السجل بيتحفظ في متصفحك على الجهاز ده بس.</p>
   </section>
 
@@ -138,8 +146,8 @@
   <div class="wrap">
     <div class="foot-cols">
       <div>
-        <b>وظائف محاسبين</b>
-        <p>خدمة مجانية من شبكة إتقان لكل محاسب بيدوّر على شغل في السعودية أو مصر.</p>
+        <b>مهنة — MIHNA</b>
+        <p>بوابتك لأفضل فرص العمل في مجال المحاسبة. خدمة مجانية من شبكة إتقان لكل محاسب بيدوّر على شغل في السعودية أو مصر.</p>
       </div>
       <div>
         <b>مواقع الشبكة</b>
@@ -158,6 +166,25 @@
   </div>
 </footer>
 
+<div class="modal" id="auth" hidden>
+  <div class="modal-box auth-box">
+    <div class="modal-head"><h3 id="auth-title">دخول بالإيميل</h3><button class="btn-mini" id="auth-close" type="button">إغلاق</button></div>
+    <p class="cv-hint">الحساب بيحفظ سيرتك وسجل تقديماتك والوظائف المحفوظة مع بعض. النسخة الحالية بتخزّن كل ده على الجهاز ده فقط (مفيش سيرفر)، وجاهزة للربط بالسحابة.</p>
+    <div class="auth-tabs">
+      <button class="chip on" id="tab-in" type="button">دخول</button>
+      <button class="chip" id="tab-up" type="button">حساب جديد</button>
+    </div>
+    <input id="auth-email" type="email" placeholder="البريد الإلكتروني" autocomplete="username" dir="ltr">
+    <input id="auth-pass" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="current-password" dir="ltr">
+    <div class="modal-acts">
+      <button class="btn" id="auth-go" type="button">دخول</button>
+      <button class="btn ghost" id="auth-forgot" type="button">نسيت كلمة السر</button>
+      <button class="btn ghost" id="auth-out" type="button" hidden>خروج</button>
+    </div>
+    <p class="cv-hint" id="auth-msg"></p>
+  </div>
+</div>
+
 <div class="modal" id="letter" hidden>
   <div class="modal-box">
     <div class="modal-head">
@@ -174,7 +201,7 @@
 </div>
 
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"وظائف محاسبين","alternateName":"وظائف محاسبة السعودية ومصر","url":"https://elsayed1334.github.io/wazaef/","inLanguage":"ar","description":"وظائف محاسبة متاحة فعلاً في السعودية ومصر، متحدّثة كل ٦ ساعات."}
+{"@context":"https://schema.org","@type":"WebSite","name":"مهنة — MIHNA","alternateName":"وظائف محاسبة السعودية ومصر","url":"https://elsayed1334.github.io/wazaef/","inLanguage":"ar","description":"وظائف محاسبة متاحة فعلاً في السعودية ومصر، متحدّثة كل ٦ ساعات."}
 </script>
 <script src="app.js?v=2"></script>
 </body>
