@@ -185,3 +185,5 @@ body.modal-open{overflow:hidden}
 @media (max-width:720px){.brand-logo{width:104px}.head-side{align-items:flex-start}}
 
 .modal[hidden]{display:none !important}
+
+.soon-note{background:#c9a2271f;border:1px dashed #c9a22766;border-radius:10px;padding:8px 10px;color:#6d5710;font-weight:700}
