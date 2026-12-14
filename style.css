@@ -183,3 +183,5 @@ body.modal-open{overflow:hidden}
 .auth-tabs{display:flex;gap:8px;margin:8px 0}
 .sub-h{margin:16px 0 8px;font-size:14px;color:var(--navy);display:flex;align-items:center;gap:8px}
 @media (max-width:720px){.brand-logo{width:104px}.head-side{align-items:flex-start}}
+
+.modal[hidden]{display:none !important}
