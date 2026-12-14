@@ -28,7 +28,7 @@
     ["erp", ["erp"]], ["ifrs", ["ifrs", "المعايير الدولية"]], ["zakat", ["zakat", "زكاة", "الزكوي", "الزكوية"]],
     ["vat", ["vat", "القيمة المضافة"]], ["tax", ["ضريبة", "ضرائب", "الضريبية", "tax"]],
     ["reconciliation", ["تسويات", "تسوية", "reconciliation"]], ["financial statements", ["القوائم المالية", "قوائم مالية", "financial statements"]],
-    ["closing", ["الإقفالات", "إقفال", "closing"]], ["payable", ["الدائنة", "الموردين", "payable"]],
+    ["closing", ["الإقفالات", "الاقفالات", "إقفال", "الاقفال", "closing"]], ["payable", ["الدائنة", "الموردين", "payable"]],
     ["receivable", ["المدينة", "العملاء", "receivable"]], ["payroll", ["الرواتب", "payroll"]],
     ["cost accounting", ["محاسبة التكاليف", "cost accounting"]], ["audit", ["مراجعة", "تدقيق", "audit"]],
     ["inventory", ["المخزون", "المخازن", "inventory"]], ["fixed assets", ["الأصول الثابتة", "fixed assets"]],
@@ -36,8 +36,8 @@
     ["oracle", ["oracle"]], ["power bi", ["power bi"]], ["qoyod", ["قيود", "qoyod"]], ["icdl", ["icdl"]],
     ["gaap", ["gaap"]], ["pos", ["نقاط البيع", "pos"]], ["e-archiving", ["الأرشفة الإلكترونية", "الارشفة الالكترونية", "archiving"]],
     ["data analysis", ["تحليل البيانات", "data analysis"]], ["cash management", ["إدارة النقدية", "النقدية", "cash management"]],
-    ["tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "tax returns"]], ["balance sheet", ["الميزانية العمومية", "balance sheet"]], ["socpa", ["socpa", "الهيئة السعودية للمراجعين", "acca", "cma"]],
-    ["english", ["الإنجليزية", "الانجليزية", "الانليزية", "english"]], ["closing2", ["الاقفالات", "الاقفال"]], ["tax returns2", ["الاقرارات", "الاقرارات الضريبية"]]
+    ["tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "الاقرارات", "tax returns"]], ["balance sheet", ["الميزانية العمومية", "balance sheet"]], ["socpa", ["socpa", "الهيئة السعودية للمراجعين", "acca", "cma"]],
+    ["english", ["الإنجليزية", "الانجليزية", "الانليزية", "english"]]
   ];
 
   var STOP = ("في من على عن الى إلى مع هذا هذه ذلك التي الذي اللي هو هي هم كل بعض او أو ثم قد كان كانت يكون تكون ليس غير بين عند حتى بعد قبل حول ضد نحو دون سوف لم لن ما لا ان أن إن أي كما لكن به له لها بهم علي عليه عليها هناك هنا نحن انا أنا انت أنت عمل وظيفة وظائف شركة مطلوب دوام كامل وقت الخ the and for with from that this are was were will would can could should have has had not but you your our their his her its about into over under more most other such than then them they we us it of to in on at by as or an is be been being").split(/\s+/);

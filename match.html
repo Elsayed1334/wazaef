@@ -82,7 +82,7 @@
     ["erp", ["erp"]], ["ifrs", ["ifrs", "المعايير الدولية"]], ["zakat", ["zakat", "زكاة", "الزكوي", "الزكوية"]],
     ["vat", ["vat", "القيمة المضافة"]], ["tax", ["ضريبة", "ضرائب", "الضريبية", "tax"]],
     ["reconciliation", ["تسويات", "تسوية", "reconciliation"]], ["financial statements", ["القوائم المالية", "قوائم مالية", "financial statements"]],
-    ["closing", ["الإقفالات", "إقفال", "closing"]], ["payable", ["الدائنة", "الموردين", "payable"]],
+    ["closing", ["الإقفالات", "الاقفالات", "إقفال", "الاقفال", "closing"]], ["payable", ["الدائنة", "الموردين", "payable"]],
     ["receivable", ["المدينة", "العملاء", "receivable"]], ["payroll", ["الرواتب", "payroll"]],
     ["cost accounting", ["محاسبة التكاليف", "cost accounting"]], ["audit", ["مراجعة", "تدقيق", "audit"]],
     ["inventory", ["المخزون", "المخازن", "inventory"]], ["fixed assets", ["الأصول الثابتة", "fixed assets"]],
@@ -90,10 +90,13 @@
     ["oracle", ["oracle"]], ["power bi", ["power bi"]], ["qoyod", ["قيود", "qoyod"]], ["icdl", ["icdl"]],
     ["gaap", ["gaap"]], ["pos", ["نقاط البيع", "pos"]], ["e-archiving", ["الأرشفة الإلكترونية", "الارشفة الالكترونية", "archiving"]],
     ["data analysis", ["تحليل البيانات", "data analysis"]], ["cash management", ["إدارة النقدية", "النقدية", "cash management"]],
-    ["tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "tax returns"]], ["balance sheet", ["الميزانية العمومية", "balance sheet"]],
+    ["tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "الاقرارات", "tax returns"]], ["balance sheet", ["الميزانية العمومية", "balance sheet"]],
     ["socpa", ["socpa", "الهيئة السعودية للمراجعين", "acca", "cma"]], ["english", ["الإنجليزية", "الانجليزية", "الانليزية", "english"]]
   ];
   var SKILL_AR = { "excel": "Excel", "quickbooks": "QuickBooks", "qoyod": "قيود", "erp": "ERP", "sap": "SAP", "odoo": "Odoo", "oracle": "Oracle", "power bi": "Power BI", "icdl": "ICDL", "ifrs": "IFRS", "zakat": "الزكاة", "vat": "ضريبة القيمة المضافة", "tax": "الضرائب", "tax returns": "الإقرارات الضريبية", "reconciliation": "التسويات البنكية", "financial statements": "القوائم المالية", "closing": "الإقفالات الشهرية", "payable": "الذمم الدائنة", "receivable": "الذمم المدينة", "payroll": "الرواتب", "cost accounting": "محاسبة التكاليف", "audit": "المراجعة", "inventory": "المخزون", "fixed assets": "الأصول الثابتة", "cash flow": "التدفقات النقدية", "budget": "الموازنات", "socpa": "SOCPA", "gaap": "GAAP", "pos": "نقاط البيع", "e-archiving": "الأرشفة الإلكترونية", "data analysis": "تحليل البيانات", "cash management": "إدارة النقدية", "balance sheet": "الميزانية العمومية", "english": "الإنجليزية" };
+
+  /* legacy keys from older skills.json builds */
+  var CANON = { "closing2": "closing", "tax returns2": "tax returns" };
 
   var INDEX = {};
   SKILLS.forEach(function (s) { s[1].forEach(function (v) { INDEX[norm(v)] = s[0]; }); });
@@ -192,7 +195,11 @@
     var total = jobs.length;
     var counts = {}, examples = {};
     jobs.forEach(function (j) {
+      var seen = {};
       (j.skills && j.skills.length ? j.skills : skillsIn(jobText(j))).forEach(function (sk) {
+        sk = CANON[sk] || sk;
+        if (seen[sk]) return;
+        seen[sk] = 1;
         counts[sk] = (counts[sk] || 0) + 1;
         if (!examples[sk]) examples[sk] = j;
       });

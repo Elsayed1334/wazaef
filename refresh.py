@@ -48,7 +48,7 @@ SKILL_VOCAB = [
     ("tax", ["ضريبة", "ضرائب", "الضريبية", "tax"]),
     ("reconciliation", ["تسويات", "تسوية", "reconciliation"]),
     ("financial statements", ["القوائم المالية", "قوائم مالية", "financial statements"]),
-    ("closing", ["الإقفالات", "إقفال", "closing"]),
+    ("closing", ["الإقفالات", "الاقفالات", "إقفال", "الاقفال", "closing"]),
     ("payable", ["الدائنة", "الموردين", "payable"]),
     ("receivable", ["المدينة", "العملاء", "receivable"]),
     ("payroll", ["الرواتب", "payroll"]),
@@ -67,12 +67,10 @@ SKILL_VOCAB = [
     ("e-archiving", ["الأرشفة الإلكترونية", "الارشفة الالكترونية", "archiving"]),
     ("data analysis", ["تحليل البيانات", "data analysis"]),
     ("cash management", ["إدارة النقدية", "النقدية", "cash management"]),
-    ("tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "tax returns"]),
+    ("tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "الاقرارات", "tax returns"]),
     ("balance sheet", ["الميزانية العمومية", "balance sheet"]),
     ("socpa", ["socpa", "الهيئة السعودية للمراجعين", "acca", "cma"]),
     ("english", ["الإنجليزية", "الانجليزية", "الانليزية", "english"]),
-    ("closing2", ["الاقفالات", "الاقفال"]),
-    ("tax returns2", ["الاقرارات", "الاقرارات الضريبية"]),
 ]
 SKILL_INDEX = {}
 
