@@ -45,7 +45,7 @@
   var SKILL_INDEX = {};
   SKILLS.forEach(function (s) { s[1].forEach(function (v) { SKILL_INDEX[norm(v)] = s[0]; }); });
 
-  var state = { jobs: [], generated: null, q: "", country: "", city: "", level: "", type: "", sort: "new", minMatch: 0, cv: null, apps: {} };
+  var state = { jobs: [], generated: null, q: "", country: "", city: "", level: "", type: "", sort: "new", minMatch: 0, cv: null, apps: {}, saved: {}, user: null };
   var el = function (id) { return document.getElementById(id); };
 
   function norm(s) {
@@ -73,20 +73,48 @@
   }
   function safeUrl(u) { return typeof u === "string" && /^https:\/\//i.test(u) ? u : ""; }
 
+  /* ---------- account + storage (device-local, ready for cloud sync) ---------- */
+  function acctKey(k) { return "wazaef.v2." + (state.user ? state.user.email.toLowerCase() : "guest") + "." + k; }
+  function b64(buf) { var b = new Uint8Array(buf), o = ""; for (var i = 0; i < b.length; i++) o += String.fromCharCode(b[i]); return btoa(o); }
+  function hashPass(pass, salt) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveBits"])
+      .then(function (key) { return crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256); })
+      .then(b64);
+  }
+  function accounts() { return lsGet("wazaef.accounts.v1", {}); }
+  function setAccounts(a) { lsSet("wazaef.accounts.v1", a); }
+  function currentAccount() { return lsGet("wazaef.session.v1", null); }
+  function authMsg(t, ok) { var m = el("auth-msg"); if (!m) return; m.textContent = t; m.style.color = ok ? "#1f7a4d" : "#a33"; }
+  function applyUser(user) {
+    state.user = user || null;
+    lsSet("wazaef.session.v1", state.user);
+    loadCv(); loadApps(); loadSaved();
+    cvStatus(); render(); renderTracker(); renderSaved(); authUI();
+  }
+  function authUI() {
+    var b = el("auth-btn");
+    if (b) b.textContent = state.user ? state.user.email.split("@")[0] : (LANG === "en" ? "Sign in with email" : "دخول بالإيميل");
+    var out = el("auth-out"); if (out) out.hidden = !state.user;
+    var title = el("auth-title"); if (title) title.textContent = state.user ? (LANG === "en" ? "Your account" : "حسابك") : (LANG === "en" ? "Sign in with email" : "دخول بالإيميل");
+  }
+
   /* ---------- storage (everything stays in this browser) ---------- */
   function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function loadCv() { state.cv = lsGet("wazaef.cv.v1", null); }
+  function loadCv() { state.cv = lsGet(acctKey("cv"), lsGet("wazaef.cv.v1", null)); }
   function saveCv(text, name) {
     var t = (text || "").replace(/\s+/g, " ").trim();
     if (t.length < 60) return false;
     state.cv = { text: t, name: name || "", ts: Date.now(), tokens: tokens(t), skills: skillsIn(t) };
-    lsSet("wazaef.cv.v1", state.cv);
+    lsSet(acctKey("cv"), state.cv);
     return true;
   }
-  function clearCv() { state.cv = null; try { localStorage.removeItem("wazaef.cv.v1"); } catch (e) {} }
-  function loadApps() { state.apps = lsGet("wazaef.apps.v1", {}); }
-  function saveApps() { lsSet("wazaef.apps.v1", state.apps); }
+  function clearCv() { state.cv = null; try { localStorage.removeItem(acctKey("cv")); localStorage.removeItem("wazaef.cv.v1"); } catch (e) {} }
+  function loadApps() { state.apps = lsGet(acctKey("apps"), lsGet("wazaef.apps.v1", {})); }
+  function saveApps() { lsSet(acctKey("apps"), state.apps); }
+  function loadSaved() { state.saved = lsGet(acctKey("saved"), {}); }
+  function saveSaved() { lsSet(acctKey("saved"), state.saved); }
 
   /* ---------- matching ---------- */
   function jobText(j) { return [j.title, j.title_en, j.summary, j.type, j.level, j.city, j.country_ar, j.company, j.experience_raw].join(" "); }
@@ -226,6 +254,7 @@
     p.push('<div class="job-foot"><span class="when">' + esc(whenLabel(j.date)) + (j.type ? " · " + esc(typeName(j.type)) : "") + "</span>");
     p.push('<span class="acts">');
     p.push('<button class="btn-mini applied' + (app ? " on" : "") + '" data-act="apply" data-id="' + esc(j.id) + '">' + T.applied + "</button>");
+    p.push('<button class="btn-mini' + (state.saved[j.id] ? " on" : "") + '" data-act="save" data-id="' + esc(j.id) + '" title="' + (LANG === "en" ? "Save job" : "حفظ الوظيفة") + '">' + (state.saved[j.id] ? "★" : "☆") + "</button>");
     p.push('<button class="btn-mini" data-act="letter" data-id="' + esc(j.id) + '">' + (LANG === "en" ? "Letter" : "خطاب") + "</button>");
     if (url) p.push('<a class="go" href="' + esc(url) + '" target="_blank" rel="noopener nofollow">' + (LANG === "en" ? "Details ↗" : "التفاصيل والتقديم ↗") + "</a>");
     p.push("</span></div></article>");
@@ -278,6 +307,21 @@
       return '<div class="trk-row"><div class="trk-main"><b>' + esc((LANG === "en" && j.title_en) ? j.title_en : j.title) + "</b><span>" + esc(j.company || "") + " · " + d.toLocaleDateString(LANG === "en" ? "en-GB" : "ar-EG") + "</span></div>" +
         '<select data-act="status" data-id="' + esc(id) + '">' + opts + "</select>" +
         '<button class="btn-mini" data-act="unapply" data-id="' + esc(id) + '">' + T.remove + "</button>" +
+        (safeUrl(j.url) ? '<a class="btn-mini" href="' + esc(j.url) + '" target="_blank" rel="noopener nofollow">↗</a>' : "") + "</div>";
+    }).join("");
+  }
+
+  function renderSaved() {
+    var ids = Object.keys(state.saved || {});
+    var c = el("sav-count"); if (c) c.textContent = ids.length;
+    var box = el("sav-list"); if (!box) return;
+    if (!ids.length) { box.innerHTML = '<p class="muted">' + (LANG === "en" ? "No saved jobs yet — tap ☆ on any job." : "مفيش وظائف محفوظة. دوس ☆ على أي وظيفة.") + "</p>"; return; }
+    var byId = {};
+    state.jobs.forEach(function (j) { byId[j.id] = j; });
+    box.innerHTML = ids.map(function (id) {
+      var j = byId[id] || { title: "#" + id, company: "", url: "" };
+      return '<div class="trk-row"><div class="trk-main"><b>' + esc((LANG === "en" && j.title_en) ? j.title_en : j.title) + "</b><span>" + esc(j.company || "") + " · " + esc(j.city || "") + "</span></div>" +
+        '<button class="btn-mini" data-act="unsave" data-id="' + esc(id) + '">' + T.remove + "</button>" +
         (safeUrl(j.url) ? '<a class="btn-mini" href="' + esc(j.url) + '" target="_blank" rel="noopener nofollow">↗</a>' : "") + "</div>";
     }).join("");
   }
@@ -423,6 +467,10 @@
         if (state.apps[id]) delete state.apps[id]; else state.apps[id] = { status: 0, ts: Date.now() };
         saveApps(); render(); renderTracker();
       } else if (act === "unapply") { delete state.apps[id]; saveApps(); render(); renderTracker(); }
+      else if (act === "save") {
+        if (state.saved[id]) delete state.saved[id]; else state.saved[id] = Date.now();
+        saveSaved(); render(); renderSaved();
+      } else if (act === "unsave") { delete state.saved[id]; saveSaved(); render(); renderSaved(); }
       else if (act === "status") { state.apps[id] = { status: parseInt(b.value, 10) || 0, ts: (state.apps[id] || {}).ts || Date.now() }; saveApps(); render(); renderTracker(); }
       else if (act === "letter") { openLetter(id); }
     });
@@ -448,6 +496,44 @@
       document.body.appendChild(a); a.click(); a.remove();
     });
     el("letter").addEventListener("click", function (e) { if (e.target === this) closeLetter(); });
+
+    /* account */
+    var mode = "in";
+    el("auth-btn").addEventListener("click", function () { el("auth").hidden = false; document.body.classList.add("modal-open"); authUI(); });
+    el("auth-close").addEventListener("click", function () { el("auth").hidden = true; document.body.classList.remove("modal-open"); });
+    el("auth").addEventListener("click", function (e) { if (e.target === this) { this.hidden = true; document.body.classList.remove("modal-open"); } });
+    el("tab-in").addEventListener("click", function () { mode = "in"; el("tab-in").classList.add("on"); el("tab-up").classList.remove("on"); el("auth-go").textContent = LANG === "en" ? "Sign in" : "دخول"; });
+    el("tab-up").addEventListener("click", function () { mode = "up"; el("tab-up").classList.add("on"); el("tab-in").classList.remove("on"); el("auth-go").textContent = LANG === "en" ? "Create account" : "إنشاء حساب"; });
+    el("auth-go").addEventListener("click", function () {
+      var email = (el("auth-email").value || "").trim().toLowerCase(), pass = el("auth-pass").value || "";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { authMsg(LANG === "en" ? "Enter a valid email." : "اكتب بريد إلكتروني صحيح."); return; }
+      if (pass.length < 6) { authMsg(LANG === "en" ? "Password needs 6+ characters." : "كلمة السر ٦ حروف على الأقل."); return; }
+      var a = accounts(), salt = a[email] ? a[email].salt : b64(crypto.getRandomValues(new Uint8Array(12)));
+      hashPass(pass, salt).then(function (h) {
+        if (mode === "up") {
+          if (a[email]) { authMsg(LANG === "en" ? "This email already has an account — sign in instead." : "البريد ده عنده حساب بالفعل — اعمل دخول."); return; }
+          a[email] = { salt: salt, hash: h, ts: Date.now() }; setAccounts(a);
+          applyUser({ email: email }); authMsg(LANG === "en" ? "Account created on this device." : "اتعمل الحساب على الجهاز ده.", true);
+          el("auth").hidden = true; document.body.classList.remove("modal-open");
+        } else {
+          if (!a[email]) { authMsg(LANG === "en" ? "No account with this email on this device." : "مفيش حساب بالبريد ده على الجهاز."); return; }
+          if (a[email].hash !== h) { authMsg(LANG === "en" ? "Wrong password." : "كلمة السر غلط."); return; }
+          applyUser({ email: email }); authMsg(LANG === "en" ? "Signed in." : "دخلت.", true);
+          el("auth").hidden = true; document.body.classList.remove("modal-open");
+        }
+      });
+    });
+    el("auth-forgot").addEventListener("click", function () {
+      var email = (el("auth-email").value || "").trim().toLowerCase();
+      var a = accounts();
+      if (email && a[email]) {
+        delete a[email]; setAccounts(a);
+        authMsg(LANG === "en" ? "Local account removed — create it again with a new password. Email reset arrives with cloud sync." : "الحساب المحلي اتمسح — اعمل حساب جديد بكلمة سر جديدة. استعادة كلمة السر بالإيميل هتشتغل مع نسخة السحابة.", true);
+      } else {
+        authMsg(LANG === "en" ? "Email reset needs the cloud version (Firebase). For now, create the account again." : "استعادة كلمة السر بالإيميل محتاجة نسخة السحابة (Firebase). دلوقتي تقدر تعمل الحساب من جديد.");
+      }
+    });
+    el("auth-out").addEventListener("click", function () { applyUser(null); authMsg(LANG === "en" ? "Signed out." : "خرجت.", true); });
   }
   function readUrl() {
     var p = new URLSearchParams(location.search);
@@ -455,7 +541,7 @@
     if (p.get("minMatch")) state.minMatch = parseInt(p.get("minMatch"), 10) || 0;
   }
   function boot() {
-    readUrl(); loadCv(); loadApps(); bind(); cvStatus(); renderTracker();
+    readUrl(); state.user = currentAccount(); loadCv(); loadApps(); loadSaved(); bind(); cvStatus(); renderTracker(); renderSaved(); authUI();
     if (state.q) el("q").value = state.q;
     if (state.level) el("level").value = state.level;
     if (state.country) document.querySelectorAll("#country-chips .chip").forEach(function (x) { x.classList.toggle("on", x.dataset.country === state.country); });
