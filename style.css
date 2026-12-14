@@ -173,3 +173,13 @@ main{padding-bottom:26px}
 .modal-acts{display:flex;gap:8px;margin-top:10px}
 body.modal-open{overflow:hidden}
 .xnet a.lang{margin-inline-start:auto;background:#ffffff1a;border-color:#ffffff33;font-weight:800}
+
+/* --- v3: MIHNA brand + account --- */
+.brand-logo{width:132px;height:auto;border-radius:10px;background:#fff;padding:4px 6px;box-shadow:0 2px 10px -6px #000}
+.head-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.btn.sm{min-height:36px;font-size:12.5px;padding:0 12px}
+.auth-box{width:min(460px,100%)}
+.auth-box input{width:100%;min-height:44px;margin:6px 0;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:14px;background:#fdfcf8}
+.auth-tabs{display:flex;gap:8px;margin:8px 0}
+.sub-h{margin:16px 0 8px;font-size:14px;color:var(--navy);display:flex;align-items:center;gap:8px}
+@media (max-width:720px){.brand-logo{width:104px}.head-side{align-items:flex-start}}
