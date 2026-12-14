@@ -111,7 +111,7 @@
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function loadCv() { state.cv = lsGet(acctKey("cv"), lsGet("wazaef.cv.v1", null)); }
   function saveCv(text, name) {
-    var t = (text || "").replace(/\s+/g, " ").trim();
+    var t = (text || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
     if (t.length < 60) return false;
     state.cv = { text: t, name: name || "", ts: Date.now(), tokens: tokens(t), skills: skillsIn(t) };
     lsSet(acctKey("cv"), state.cv);
@@ -459,6 +459,8 @@
     var t = ((state.cv && state.cv.text) || "").replace(/[\u200e\u200f\u202a-\u202e]/g, "").replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
     var m = t.match(/(\d{1,2})\s*(?:\+|سنة|سنوات|سنين|years|yrs)/i);
     if (m) { var n = parseInt(m[1], 10); if (n > 0 && n < 40) return n; }
+    var m2 = t.match(/(?:أكثر من|اكثر من|خبرة|experience|over|more than)[^\d]{0,20}(\d{1,2})/i);
+    if (m2) { var n2 = parseInt(m2[1], 10); if (n2 > 0 && n2 < 40) return n2; }
     if (/تسع|تسعة|nine/i.test(t)) return 9;
     if (/عشر|ten/i.test(t)) return 10;
     return null;
