@@ -193,3 +193,7 @@ body.modal-open{overflow:hidden}
 .qa-top{display:flex;gap:6px;margin-bottom:6px}
 .qa h3{margin:0 0 6px;font-size:15.5px;color:var(--navy);line-height:1.5}
 .qa p{margin:0;font-size:13.5px;color:#43536f;line-height:1.85}
+
+.an-row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:8px 0;font-size:13.5px}
+.an-row span{color:var(--muted)}
+.an-row b{color:var(--navy);text-align:left}
