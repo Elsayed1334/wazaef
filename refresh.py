@@ -9,6 +9,7 @@ Rules:
 - short summary only (first sentences of the description), never the whole ad
 Writes ../jobs.json (or the path given as argv[1]).
 """
+import difflib
 import html
 import json
 import os
@@ -95,6 +96,74 @@ def page_text(h):
     h = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", h)
     h = re.sub(r"<[^>]+>", " ", h)
     return html.unescape(h)
+
+
+# ---- duplicate guard -------------------------------------------------------
+# The same opening is often reposted on Tanqeeb under slightly different titles or
+# company spellings (Mrsool / MRSOOL | مرسول / Mrsool Technology). Keep one card
+# per opening: same city, same employer, near-same title (or near-same ad text).
+CO_GENERIC = {
+    "شركه", "مؤسسه", "فرع", "مجموعه", "للتجاره", "التجاره", "القابضه", "الرائده",
+    "العامه", "المحدوده", "للمقاولات", "للتقنيه", "للصناعه", "company", "group",
+    "holding", "technology", "tech", "ltd", "llc", "for", "and", "the", "co",
+    "inc", "jsc", "est", "general",
+}
+UNKNOWN_EMPLOYER = "جهه العمل غير مفصح عنها"
+
+
+def company_core(name):
+    toks = [t for t in norm_ar(name).split() if len(t) >= 3 and t not in CO_GENERIC]
+    return frozenset(toks)
+
+
+def same_employer(a, b):
+    ca, cb = company_core(a), company_core(b)
+    if not ca or not cb:
+        return False
+    if norm_ar(a) == UNKNOWN_EMPLOYER or norm_ar(b) == UNKNOWN_EMPLOYER:
+        return False
+    if ca == cb or ca <= cb or cb <= ca:
+        return True
+    return len(ca & cb) / len(ca | cb) >= 0.6
+
+
+def title_key(title):
+    out = set()
+    for tok in norm_ar(title).split():
+        if tok in ("و", "في", "من", "علي", "او", "and", "the"):
+            continue
+        if tok.startswith("لل") and len(tok) > 4:
+            tok = tok[2:]
+        elif tok.startswith("ال") and len(tok) > 3:
+            tok = tok[2:]
+        out.add(tok)
+    return frozenset(out)
+
+
+def drop_reposts(kept, descs):
+    """Keep one card per opening: same employer + city + same title words, or near-identical ad text."""
+    kept = sorted(kept, key=lambda x: (x["date"], x["id"]), reverse=True)
+    out = []
+    for j in kept:
+        dup_of = None
+        for k in out:
+            if norm_ar(j["city"]) != norm_ar(k["city"]) or not same_employer(j["company"], k["company"]):
+                continue
+            if title_key(j["title"]) == title_key(k["title"]):
+                dup_of = k
+            else:
+                d = difflib.SequenceMatcher(
+                    None, descs.get(j["id"], "")[:1200], descs.get(k["id"], "")[:1200]
+                ).ratio()
+                if descs.get(j["id"]) and descs.get(k["id"]) and d >= 0.85:
+                    dup_of = k
+            if dup_of:
+                break
+        if dup_of:
+            print("repost dropped", j["id"], j["title"], "==", dup_of["id"], dup_of["title"], file=sys.stderr)
+        else:
+            out.append(j)
+    return out
 
 
 def job_description(h):
@@ -379,7 +448,7 @@ def main():
         if h:
             j["verified_at"] = today.isoformat()
             desc = job_description(h)
-            return j, skills_in(desc or page_text(h))
+            return j, skills_in(desc or page_text(h)), desc[:1500]
         p = prev.get(j["id"])
         # network hiccup (not a 404 / closed page): carry the earlier confirmation forward briefly
         if p and p.get("verified_at"):
@@ -390,14 +459,15 @@ def main():
             if age <= 7:
                 j["verified_at"] = p["verified_at"]
                 print("kept (carried)", j["id"], file=sys.stderr)
-                return j, prev_skills.get(j["id"], [])
+                return j, prev_skills.get(j["id"], []), ""
         print("dropped", j["id"], j["title"], file=sys.stderr)
         return None
 
     with ThreadPoolExecutor(max_workers=6) as ex:
         pairs = [x for x in ex.map(check, cands) if x]
-    skills_by_id = {j["id"]: s for j, s in pairs}
-    kept = [j for j, _ in pairs]
+    skills_by_id = {j["id"]: s for j, s, _ in pairs}
+    descs = {j["id"]: t for j, _, t in pairs}
+    kept = [j for j, _, _ in pairs]
 
     seen, uniq = set(), []
     for j in sorted(kept, key=lambda x: (x["date"], x["id"]), reverse=True):
@@ -407,7 +477,7 @@ def main():
         seen.add(key)
         uniq.append(j)
     kept = uniq
-    kept.sort(key=lambda x: (x["date"], x["id"]), reverse=True)
+    kept = drop_reposts(kept, descs)
     if len(kept) < 15:
         print(f"only {len(kept)} verified jobs; keeping the previous file untouched", file=sys.stderr)
         return
