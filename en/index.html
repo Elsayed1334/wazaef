@@ -79,6 +79,18 @@
     </details>
   </section>
 
+
+  <section class="cv-card" id="alerts">
+    <div class="cv-head"><h3>Job alerts</h3><span class="cv-status" id="alert-status"></span></div>
+    <p class="cv-hint">Set the filters that suit you (country/city/level/keyword) and save them as an alert. While the page is open we check every 15 minutes; new matching jobs appear in the bar at the top, and as a browser notification if you allow it.</p>
+    <div class="cv-row">
+      <button class="btn" id="alert-save" type="button">Save current filter as alert</button>
+      <button class="btn ghost" id="alert-toggle" type="button">Turn on</button>
+      <button class="btn ghost" id="alert-clear" type="button">Clear alert</button>
+    </div>
+    <p class="cv-hint" id="alert-info"></p>
+  </section>
+
   <section class="filters" aria-label="Filters">
     <div class="search-row">
       <input id="q" type="search" placeholder="Search title, company or city… (e.g. senior accountant, Riyadh)" autocomplete="off" aria-label="Search">
@@ -177,6 +189,6 @@
 
 <script>window.WAZAEF_LANG="en";window.WAZAEF_DATA="../jobs.json";</script>
 <script src="../logo-data.js"></script>
-<script src="../app.js?v=5"></script>
+<script src="../app.js?v=6"></script>
 </body>
 </html>
