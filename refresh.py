@@ -11,6 +11,7 @@ Writes ../jobs.json (or the path given as argv[1]).
 """
 import html
 import json
+import os
 import re
 import sys
 import time
@@ -32,6 +33,92 @@ PAGES = 3
 TITLE_OK = re.compile(r"(محاسب|accountant|bookkeep)", re.I)
 MAX_AGE_DAYS = 45
 DELAY = 0.4
+
+# skills vocabulary (same list as app.js / match.html)
+SKILL_VOCAB = [
+    ("excel", ["excel", "اكسل", "إكسل"]),
+    ("quickbooks", ["quickbooks"]),
+    ("sap", ["sap"]),
+    ("odoo", ["odoo"]),
+    ("erp", ["erp"]),
+    ("ifrs", ["ifrs", "المعايير الدولية"]),
+    ("zakat", ["zakat", "زكاة", "الزكوي", "الزكوية"]),
+    ("vat", ["vat", "القيمة المضافة"]),
+    ("tax", ["ضريبة", "ضرائب", "الضريبية", "tax"]),
+    ("reconciliation", ["تسويات", "تسوية", "reconciliation"]),
+    ("financial statements", ["القوائم المالية", "قوائم مالية", "financial statements"]),
+    ("closing", ["الإقفالات", "إقفال", "closing"]),
+    ("payable", ["الدائنة", "الموردين", "payable"]),
+    ("receivable", ["المدينة", "العملاء", "receivable"]),
+    ("payroll", ["الرواتب", "payroll"]),
+    ("cost accounting", ["محاسبة التكاليف", "cost accounting"]),
+    ("audit", ["مراجعة", "تدقيق", "audit"]),
+    ("inventory", ["المخزون", "المخازن", "inventory"]),
+    ("fixed assets", ["الأصول الثابتة", "fixed assets"]),
+    ("cash flow", ["التدفقات النقدية", "cash flow"]),
+    ("budget", ["الموازنات", "الموازنة", "budget"]),
+    ("oracle", ["oracle"]),
+    ("power bi", ["power bi"]),
+    ("qoyod", ["قيود", "qoyod"]),
+    ("icdl", ["icdl"]),
+    ("gaap", ["gaap"]),
+    ("pos", ["نقاط البيع", "pos"]),
+    ("e-archiving", ["الأرشفة الإلكترونية", "الارشفة الالكترونية", "archiving"]),
+    ("data analysis", ["تحليل البيانات", "data analysis"]),
+    ("cash management", ["إدارة النقدية", "النقدية", "cash management"]),
+    ("tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "tax returns"]),
+    ("balance sheet", ["الميزانية العمومية", "balance sheet"]),
+    ("socpa", ["socpa", "الهيئة السعودية للمراجعين", "acca", "cma"]),
+    ("english", ["الإنجليزية", "الانجليزية", "الانليزية", "english"]),
+    ("closing2", ["الاقفالات", "الاقفال"]),
+    ("tax returns2", ["الاقرارات", "الاقرارات الضريبية"]),
+]
+SKILL_INDEX = {}
+
+
+def norm_ar(s):
+    s = s or ""
+    s = re.sub(r"[\u064B-\u0652\u0670\u0640]", "", s)
+    for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ٱ", "ا"), ("ى", "ي"), ("ة", "ه"), ("ؤ", "و"), ("ئ", "ي")):
+        s = s.replace(a, b)
+    s = s.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")).lower()
+    s = re.sub(r"[^\w\u0600-\u06FF]+", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+for _name, _al in SKILL_VOCAB:
+    for _v in _al:
+        SKILL_INDEX[norm_ar(_v)] = _name
+
+
+def page_text(h):
+    h = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", h)
+    h = re.sub(r"<[^>]+>", " ", h)
+    return html.unescape(h)
+
+
+def job_description(h):
+    """The ad text itself, from the page's schema.org JobPosting block (avoids nav/related-ads noise)."""
+    m = re.search(r'<script type="application/ld\+json">(.*?)</script>', h, re.S)
+    if not m:
+        return ""
+    try:
+        d = json.loads(m.group(1))
+    except Exception:  # noqa: BLE001
+        return ""
+    if isinstance(d, list):
+        d = d[0] if d else {}
+    return page_text(d.get("description") or "") if isinstance(d, dict) else ""
+
+
+def skills_in(text):
+    n = " " + norm_ar(text) + " "
+    out = {}
+    for k, name in SKILL_INDEX.items():
+        if k and k in n:
+            out[name] = 1
+    return list(out.keys())
+
 
 AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 MONTHS = {
@@ -239,17 +326,31 @@ def collect():
 
 
 def verify(job):
-    """Re-open the public job page; keep only pages that load and still show the job."""
+    """Re-open the public job page; keep only pages that load and still show the job.
+
+    Returns the page HTML (used to build the skills map) or None.
+    """
     h = fetch(job["url"], tries=2)
     time.sleep(DELAY)
     if not h or len(h) < 20000:
-        return False
+        return None
     if "404 - Sorry" in h[:3000]:
-        return False
+        return None
     if "data-job-closed=\"1\"" in h or "هذه الوظيفة مغلقة" in h or "انتهت صلاحية" in h:
-        return False
+        return None
     title = job["title"]
-    return title in h or (job.get("title_en") and job["title_en"] in h)
+    if title in h or (job.get("title_en") and job["title_en"] in h):
+        return h
+    return None
+
+
+def load_prev_skills(out):
+    p = os.path.join(os.path.dirname(os.path.abspath(out)) or ".", "skills.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            return json.load(f).get("skills", {})
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def load_prev(path):
@@ -264,6 +365,7 @@ def load_prev(path):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "jobs.json"
     prev = load_prev(out)
+    prev_skills = load_prev_skills(out)
     jobs = collect()
     print(f"collected {len(jobs)} candidates", file=sys.stderr)
     if not jobs:
@@ -273,10 +375,11 @@ def main():
     today = date.today()
 
     def check(j):
-        ok = verify(j)
-        if ok:
+        h = verify(j)
+        if h:
             j["verified_at"] = today.isoformat()
-            return j
+            desc = job_description(h)
+            return j, skills_in(desc or page_text(h))
         p = prev.get(j["id"])
         # network hiccup (not a 404 / closed page): carry the earlier confirmation forward briefly
         if p and p.get("verified_at"):
@@ -287,12 +390,14 @@ def main():
             if age <= 7:
                 j["verified_at"] = p["verified_at"]
                 print("kept (carried)", j["id"], file=sys.stderr)
-                return j
+                return j, prev_skills.get(j["id"], [])
         print("dropped", j["id"], j["title"], file=sys.stderr)
         return None
 
     with ThreadPoolExecutor(max_workers=6) as ex:
-        kept = [j for j in ex.map(check, cands) if j]
+        pairs = [x for x in ex.map(check, cands) if x]
+    skills_by_id = {j["id"]: s for j, s in pairs}
+    kept = [j for j, _ in pairs]
 
     seen, uniq = set(), []
     for j in sorted(kept, key=lambda x: (x["date"], x["id"]), reverse=True):
@@ -314,6 +419,13 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=1)
     print(f"wrote {len(kept)} jobs -> {out}", file=sys.stderr)
+    ids = {j["id"] for j in kept}
+    sk = {i: v for i, v in skills_by_id.items() if v and i in ids}
+    sk_path = os.path.join(os.path.dirname(os.path.abspath(out)) or ".", "skills.json")
+    with open(sk_path, "w", encoding="utf-8") as f:
+        json.dump({"generated_at": payload["generated_at"], "count": len(kept), "skills": sk},
+                  f, ensure_ascii=False, separators=(",", ":"))
+    print(f"wrote {len(sk)} skill maps -> {sk_path}", file=sys.stderr)
 
 
 if __name__ == "__main__":
