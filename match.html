@@ -255,9 +255,16 @@
   }
 
   function load() {
-    fetch("jobs.json?t=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { jobs = d.jobs || []; jobs.generated_at = d.generated_at; loadCv(); render(); })
+    Promise.all([
+      fetch("jobs.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }),
+      fetch("skills.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return { skills: {} }; })
+    ]).then(function (res) {
+        var d = res[0], sk = (res[1] && res[1].skills) || {};
+        jobs = d.jobs || [];
+        jobs.forEach(function (j) { if (sk[j.id] && sk[j.id].length) j.skills = sk[j.id]; });
+        jobs.generated_at = d.generated_at;
+        loadCv(); render();
+      })
       .catch(function () { el("m-stamp").textContent = "مش قادر أحمّل بيانات السوق دلوقتي. جرّب تحديث الصفحة."; });
   }
 
