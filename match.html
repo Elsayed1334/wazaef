@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101c31">
+<title>سيرتك مقابل السوق — مهنة MIHNA</title>
+<meta name="description" content="مقارنة سيرتك الذاتية بمتطلبات إعلانات المحاسبة المتاحة: المهارات اللي السوق بيطلبها، اللي عندك، واللي ناقص — بأعداد من الإعلانات نفسها.">
+<link rel="canonical" href="https://elsayed1334.github.io/wazaef/match.html">
+<link rel="icon" href="data:," id="favicon">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand">
+      <img class="brand-logo" id="brand-logo" alt="مهنة — MIHNA" width="132" height="60">
+      <div class="brand-txt"><h1>سيرتك مقابل السوق</h1><span>اللي السوق بيطلبه · اللي عندك · اللي ناقص · مهنة MIHNA</span></div>
+    </div>
+    <div class="head-side"><a class="btn ghost sm" href="./">رجوع للوظائف</a></div>
+  </div>
+  <div class="wrap">
+    <nav class="xnet" aria-label="مواقع شبكة إتقان">
+      <b>شبكة إتقان</b>
+      <a href="https://itqan-ifrs.com/">IFRS</a>
+      <a href="https://elsayed1334.github.io/zomala/">SOCPA</a>
+      <a href="https://elsayed1334.github.io/mizan/">ميزان</a>
+      <a href="./">وظائف</a>
+      <a href="interview/">مقابلات</a>
+      <a href="salary/">رواتب</a>
+      <a href="market.html">تقرير السوق</a>
+      <a href="match.html" class="cur" aria-current="page">سيرتك مقابل السوق</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h2>سيرتك جنب اللي السوق بيطلبه</h2>
+    <p>بنعدّ المهارات والأدوات اللي بتتكرر في إعلانات المحاسبة المتاحة دلوقتي، وبنقارنها بسيرتك. كل رقم جنبه عدد الإعلانات اللي ذكرت المصطلح — مش تقدير ولا نسبة سوق عامة.</p>
+    <div class="stats">
+      <div class="stat"><b id="m-ads">—</b><span>إعلان اتفحص</span></div>
+      <div class="stat"><b id="m-skills">—</b><span>مهارة متتبعة</span></div>
+      <div class="stat"><b id="m-have">—</b><span>عندك</span></div>
+      <div class="stat"><b id="m-missing">—</b><span>ناقص</span></div>
+    </div>
+    <p class="cv-hint" id="m-stamp">جارٍ تحميل بيانات السوق…</p>
+  </section>
+
+  <section class="cv-card" id="cv-box">
+    <div class="cv-head"><h3>سيرتك</h3><span class="cv-status" id="cv-status">—</span></div>
+    <div class="cv-row">
+      <label class="btn ghost file-btn">اختر ملف السيرة<input type="file" id="cv-file" accept=".pdf,.docx,.txt,application/pdf,text/plain" hidden></label>
+      <button class="btn ghost" id="cv-clear" type="button">امسح السيرة</button>
+    </div>
+    <details class="cv-paste">
+      <summary>أو الصق نص السيرة</summary>
+      <textarea id="cv-text" rows="5" placeholder="الصق نص سيرتك الذاتية…"></textarea>
+      <button class="btn ghost" id="cv-save-text" type="button">حلّل واحفظ في المتصفح</button>
+    </details>
+    <p class="cv-hint" id="cv-info">سيرتك بتتقرأ على جهازك وبس، ومش بتتبعت لأي مكان.</p>
+  </section>
+
+  <section id="plan"></section>
+  <section id="table"></section>
+
+  <section class="how">
+    <h3>إزاي بنحسب</h3>
+    <p>بنمر على كل إعلان محاسبة متاح، ونشوف هل المصطلح (زي Excel أو قيود أو الزكاة أو القوائم المالية) مذكور في عنوان الإعلان أو وصفه. العدد اللي بتشوفه معناه: «المصطلح ده ظهر في X إعلان من Y» — ظهور في نص الإعلان، مش بالضرورة طلب صريح.</p>
+    <p>«عندك» معناه المصطلح موجود في سيرتك. سيرتك بتتقرأ في المتصفح وبتتخزن على جهازك بس، ومفيش حاجة بتتبعت للسيرفر.</p>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap"><p class="foot-note">مهنة — MIHNA · المقارنة محسوبة من إعلانات تنقيب المتاحة ومن سيرتك المحفوظة على جهازك.</p></div></footer>
+
+<script src="logo-data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var SKILLS = [
+    ["excel", ["excel", "اكسل", "إكسل"]], ["quickbooks", ["quickbooks"]], ["sap", ["sap"]], ["odoo", ["odoo"]],
+    ["erp", ["erp"]], ["ifrs", ["ifrs", "المعايير الدولية"]], ["zakat", ["zakat", "زكاة", "الزكوي", "الزكوية"]],
+    ["vat", ["vat", "القيمة المضافة"]], ["tax", ["ضريبة", "ضرائب", "الضريبية", "tax"]],
+    ["reconciliation", ["تسويات", "تسوية", "reconciliation"]], ["financial statements", ["القوائم المالية", "قوائم مالية", "financial statements"]],
+    ["closing", ["الإقفالات", "إقفال", "closing"]], ["payable", ["الدائنة", "الموردين", "payable"]],
+    ["receivable", ["المدينة", "العملاء", "receivable"]], ["payroll", ["الرواتب", "payroll"]],
+    ["cost accounting", ["محاسبة التكاليف", "cost accounting"]], ["audit", ["مراجعة", "تدقيق", "audit"]],
+    ["inventory", ["المخزون", "المخازن", "inventory"]], ["fixed assets", ["الأصول الثابتة", "fixed assets"]],
+    ["cash flow", ["التدفقات النقدية", "cash flow"]], ["budget", ["الموازنات", "الموازنة", "budget"]],
+    ["oracle", ["oracle"]], ["power bi", ["power bi"]], ["qoyod", ["قيود", "qoyod"]], ["icdl", ["icdl"]],
+    ["gaap", ["gaap"]], ["pos", ["نقاط البيع", "pos"]], ["e-archiving", ["الأرشفة الإلكترونية", "الارشفة الالكترونية", "archiving"]],
+    ["data analysis", ["تحليل البيانات", "data analysis"]], ["cash management", ["إدارة النقدية", "النقدية", "cash management"]],
+    ["tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "tax returns"]], ["balance sheet", ["الميزانية العمومية", "balance sheet"]],
+    ["socpa", ["socpa", "الهيئة السعودية للمراجعين", "acca", "cma"]], ["english", ["الإنجليزية", "الانجليزية", "الانليزية", "english"]]
+  ];
+  var SKILL_AR = { "excel": "Excel", "quickbooks": "QuickBooks", "qoyod": "قيود", "erp": "ERP", "sap": "SAP", "odoo": "Odoo", "oracle": "Oracle", "power bi": "Power BI", "icdl": "ICDL", "ifrs": "IFRS", "zakat": "الزكاة", "vat": "ضريبة القيمة المضافة", "tax": "الضرائب", "tax returns": "الإقرارات الضريبية", "reconciliation": "التسويات البنكية", "financial statements": "القوائم المالية", "closing": "الإقفالات الشهرية", "payable": "الذمم الدائنة", "receivable": "الذمم المدينة", "payroll": "الرواتب", "cost accounting": "محاسبة التكاليف", "audit": "المراجعة", "inventory": "المخزون", "fixed assets": "الأصول الثابتة", "cash flow": "التدفقات النقدية", "budget": "الموازنات", "socpa": "SOCPA", "gaap": "GAAP", "pos": "نقاط البيع", "e-archiving": "الأرشفة الإلكترونية", "data analysis": "تحليل البيانات", "cash management": "إدارة النقدية", "balance sheet": "الميزانية العمومية", "english": "الإنجليزية" };
+
+  var INDEX = {};
+  SKILLS.forEach(function (s) { s[1].forEach(function (v) { INDEX[norm(v)] = s[0]; }); });
+
+  var jobs = [], cv = null;
+  var el = function (id) { return document.getElementById(id); };
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+  function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
+  function safeUrl(u) { return typeof u === "string" && /^https:\/\//i.test(u) ? u : ""; }
+  function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function acctKey(k) { var s = lsGet("wazaef.session.v1", null); return "wazaef.v2." + (s && s.email ? s.email.toLowerCase() : "guest") + "." + k; }
+
+  function norm(s) {
+    return (s || "").toString().replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+      .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .toLowerCase().replace(/[^\w\u0600-\u06FF]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function skillsIn(text) {
+    var n = " " + norm(text) + " ", out = {};
+    Object.keys(INDEX).forEach(function (k) {
+      if (!k) return;
+      if (/^[a-z0-9 ]+$/.test(k)) {
+        if (new RegExp("(?<![a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![a-z0-9])").test(n)) out[INDEX[k]] = 1;
+      } else if (n.indexOf(k) !== -1) out[INDEX[k]] = 1;
+    });
+    return Object.keys(out);
+  }
+  function jobText(j) { return [j.title, j.title_en, j.summary, j.type, j.level, j.city, j.country_ar, j.company, j.experience_raw].join(" "); }
+
+  /* ---- CV reading (same approach as the main page) ---- */
+  function pdfText(buf) {
+    return new Promise(function (resolve, reject) {
+      if (window.pdfjsLib) return resolve(window.pdfjsLib);
+      var s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      s.onload = function () { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; } catch (e) {} resolve(window.pdfjsLib); };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    }).then(function (lib) { return lib.getDocument({ data: buf }).promise; })
+      .then(function (doc) {
+        var out = [], chain = Promise.resolve();
+        for (var i = 1; i <= doc.numPages; i++) {
+          (function (n) { chain = chain.then(function () { return doc.getPage(n).then(function (p) { return p.getTextContent(); }); })
+            .then(function (tc) { out.push(tc.items.map(function (it) { return it.str; }).join(" ")); }); })(i);
+        }
+        return chain.then(function () { return out.join("\n"); });
+      });
+  }
+  function docxText(buf) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf), eocd = -1;
+    for (var i = u8.length - 22; i >= 0 && i > u8.length - 66000; i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+    if (eocd < 0) return Promise.reject(new Error("zip"));
+    var count = dv.getUint16(eocd + 10, true), off = dv.getUint32(eocd + 16, true);
+    for (var k = 0; k < count; k++) {
+      if (dv.getUint32(off, true) !== 0x02014b50) break;
+      var method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+      var nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true);
+      var lho = dv.getUint32(off + 42, true);
+      var name = new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nl));
+      if (name === "word/document.xml") {
+        var lnl = dv.getUint16(lho + 26, true), lxl = dv.getUint16(lho + 28, true);
+        var start = lho + 30 + lnl + lxl, data = u8.subarray(start, start + csize);
+        var decode = function (bytes) {
+          return new TextDecoder().decode(bytes).replace(/<\/w:p>/g, "\n").replace(/<w:tab\/>/g, " ")
+            .replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+        };
+        if (method === 0) return Promise.resolve(decode(data));
+        if (typeof DecompressionStream === "undefined") return Promise.reject(new Error("no inflate"));
+        var stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return new Response(stream).arrayBuffer().then(function (ab) { return decode(new Uint8Array(ab)); });
+      }
+      off += 46 + nl + xl + cl;
+    }
+    return Promise.reject(new Error("no document.xml"));
+  }
+  function readFile(file) {
+    var n = file.name || "";
+    if (/\.pdf$/i.test(n)) return file.arrayBuffer().then(pdfText);
+    if (/\.docx$/i.test(n)) return file.arrayBuffer().then(docxText);
+    return file.text();
+  }
+  function loadCv() { cv = lsGet(acctKey("cv"), lsGet("wazaef.cv.v1", null)); }
+  function saveCv(text, name) {
+    var t = (text || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    if (t.length < 60) return false;
+    cv = { text: t, name: name || "", ts: Date.now(), skills: skillsIn(t) };
+    lsSet(acctKey("cv"), cv);
+    return true;
+  }
+
+  /* ---- rendering ---- */
+  function render() {
+    var total = jobs.length;
+    var counts = {}, examples = {};
+    jobs.forEach(function (j) {
+      (j.skills && j.skills.length ? j.skills : skillsIn(jobText(j))).forEach(function (sk) {
+        counts[sk] = (counts[sk] || 0) + 1;
+        if (!examples[sk]) examples[sk] = j;
+      });
+    });
+    var cvSkills = cv ? (cv.skills || skillsIn(cv.text || "")) : [];
+    var have = cvSkills.filter(function (s) { return counts[s]; });
+
+    el("m-ads").textContent = fmt(total);
+    el("m-skills").textContent = fmt(Object.keys(counts).length);
+    el("m-have").textContent = cv ? fmt(have.length) : "—";
+    el("m-missing").textContent = cv ? fmt(Object.keys(counts).length - have.length) : "—";
+
+    if (cv) {
+      el("cv-status").textContent = "سيرتك محفوظة" + (cv.name ? " · " + cv.name : "");
+      el("cv-info").textContent = "آخر تحديث للسيرة: " + new Date(cv.ts || Date.now()).toLocaleDateString("ar-EG") + " · بتتقرأ على جهازك وبس.";
+    } else {
+      el("cv-status").textContent = "مفيش سيرة محفوظة";
+      el("cv-info").textContent = "ارفع سيرتك (PDF أو DOCX) أو الصق نصها، والمقارنة هتظهر على طول. الملف بيتقرأ على جهازك ومش بيتبعت لأي مكان.";
+    }
+
+    var rows = Object.keys(counts).map(function (sk) { return { sk: sk, n: counts[sk] }; }).sort(function (a, b) { return b.n - a.n; });
+
+    /* خطة الأسبوع */
+    var plan = "";
+    if (cv) {
+      var miss = rows.filter(function (r) { return cvSkills.indexOf(r.sk) === -1; }).slice(0, 5);
+      plan = '<h3 class="sub-h">خطة الأسبوع — أهم اللي ناقص عندك</h3>';
+      if (!miss.length) {
+        plan += '<p class="muted">كل المهارات المتتبعة موجودة في سيرتك. راجع صياغة الإنجازات بالأرقام.</p>';
+      } else {
+        plan += '<div class="qa-list">';
+        miss.forEach(function (r, i) {
+          var ex = examples[r.sk] || {};
+          plan += '<article class="qa"><div class="qa-top"><span class="badge">' + (i + 1) + "</span><span class=\"badge lvl\">" + fmt(r.n) + " إعلان · " + pct(r.n, total) + "%</span></div>" +
+            "<h3>" + esc(SKILL_AR[r.sk] || r.sk) + "</h3><p>ظهر في " + fmt(r.n) + " إعلان من " + fmt(total) + ". مثال: " + esc(ex.title || "") +
+            (safeUrl(ex.url) ? ' · <a href="' + esc(ex.url) + '" target="_blank" rel="noopener nofollow">صفحة الإعلان</a>' : "") + "</p></article>";
+        });
+        plan += "</div>";
+      }
+    } else {
+      plan = '<h3 class="sub-h">خطة الأسبوع</h3><p class="muted">ارفع سيرتك فوق عشان نعرف اللي ناقص عندك بالظبط.</p>';
+    }
+    el("plan").innerHTML = plan;
+
+    /* الجدول */
+    var t = '<h3 class="sub-h">المهارات والأدوات في إعلانات المحاسبة (' + fmt(total) + " إعلان)</h3>";
+    t += '<p class="cv-hint">العدد = إعلانات ذكرت المصطلح في العنوان أو الوصف. ' + (cv ? "العمود الأخير: هل المصطلح موجود في سيرتك." : "ارفع سيرتك عشان يظهر عمود «عندك».") + "</p>";
+    t += '<div class="qa-list">';
+    rows.forEach(function (r) {
+      var ok = cv ? cvSkills.indexOf(r.sk) !== -1 : null;
+      t += '<article class="qa"><div class="qa-top"><span class="badge">' + esc(SKILL_AR[r.sk] || r.sk) + "</span>" +
+        '<span class="badge lvl">' + fmt(r.n) + " إعلان · " + pct(r.n, total) + "%</span>" +
+        (ok === null ? "" : ok ? '<span class="badge" style="background:#1f7a4d;color:#fff">عندك</span>' : '<span class="badge" style="background:#a33;color:#fff">ناقص</span>') +
+        "</div></article>";
+    });
+    el("table").innerHTML = t + "</div>";
+
+    var g = jobs.generated_at;
+    el("m-stamp").textContent = "اتفحص " + fmt(total) + " إعلان متاح" + (g ? " · آخر تحديث " + new Date(g).toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "");
+  }
+
+  function load() {
+    fetch("jobs.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { jobs = d.jobs || []; jobs.generated_at = d.generated_at; loadCv(); render(); })
+      .catch(function () { el("m-stamp").textContent = "مش قادر أحمّل بيانات السوق دلوقتي. جرّب تحديث الصفحة."; });
+  }
+
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.id === "cv-file" && e.target.files && e.target.files[0]) {
+      var f = e.target.files[0];
+      el("cv-info").textContent = "بقرأ الملف…";
+      readFile(f).then(function (txt) {
+        if (saveCv(txt, f.name)) { render(); }
+        else { el("cv-info").textContent = "الملف مش فيه نص كفاية (ممكن يكون صورة مسكانر). الصق النص بدل كده."; }
+      }).catch(function () { el("cv-info").textContent = "مش قادر أقرا الملف ده. جرّب DOCX أو الصق النص."; });
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null;
+    if (!b) return;
+    if (b.id === "cv-clear") { cv = null; try { localStorage.removeItem(acctKey("cv")); localStorage.removeItem("wazaef.cv.v1"); } catch (er) {} render(); }
+    if (b.id === "cv-save-text") {
+      var txt = (el("cv-text") || {}).value || "";
+      if (saveCv(txt, "")) { el("cv-text").value = ""; render(); }
+      else { el("cv-info").textContent = "النص قصير أوي — الصق السيرة كاملة (٦٠ حرف على الأقل)."; }
+    }
+  });
+
+  load();
+})();
+
+</script>
+</body>
+</html>
