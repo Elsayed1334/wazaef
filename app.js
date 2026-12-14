@@ -37,7 +37,7 @@
     ["gaap", ["gaap"]], ["pos", ["نقاط البيع", "pos"]], ["e-archiving", ["الأرشفة الإلكترونية", "الارشفة الالكترونية", "archiving"]],
     ["data analysis", ["تحليل البيانات", "data analysis"]], ["cash management", ["إدارة النقدية", "النقدية", "cash management"]],
     ["tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "tax returns"]], ["balance sheet", ["الميزانية العمومية", "balance sheet"]], ["socpa", ["socpa", "الهيئة السعودية للمراجعين", "acca", "cma"]],
-    ["english", ["الإنجليزية", "الانجليزية", "english"]]
+    ["english", ["الإنجليزية", "الانجليزية", "الانليزية", "english"]], ["closing2", ["الاقفالات", "الاقفال"]], ["tax returns2", ["الاقرارات", "الاقرارات الضريبية"]]
   ];
 
   var STOP = ("في من على عن الى إلى مع هذا هذه ذلك التي الذي اللي هو هي هم كل بعض او أو ثم قد كان كانت يكون تكون ليس غير بين عند حتى بعد قبل حول ضد نحو دون سوف لم لن ما لا ان أن إن أي كما لكن به له لها بهم علي عليه عليها هناك هنا نحن انا أنا انت أنت عمل وظيفة وظائف شركة مطلوب دوام كامل وقت الخ the and for with from that this are was were will would can could should have has had not but you your our their his her its about into over under more most other such than then them they we us it of to in on at by as or an is be been being").split(/\s+/);
@@ -81,6 +81,13 @@
     return crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveBits"])
       .then(function (key) { return crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256); })
       .then(b64);
+  }
+  function migrateGuest(email) {
+    var pre = "wazaef.v2." + email.toLowerCase() + ".";
+    var gcv = lsGet("wazaef.v2.guest.cv", null), gapps = lsGet("wazaef.v2.guest.apps", {}), gsav = lsGet("wazaef.v2.guest.saved", {});
+    if (gcv && !lsGet(pre + "cv", null)) lsSet(pre + "cv", gcv);
+    if (gapps && Object.keys(gapps).length && !Object.keys(lsGet(pre + "apps", {})).length) lsSet(pre + "apps", gapps);
+    if (gsav && Object.keys(gsav).length && !Object.keys(lsGet(pre + "saved", {})).length) lsSet(pre + "saved", gsav);
   }
   function accounts() { return lsGet("wazaef.accounts.v1", {}); }
   function setAccounts(a) { lsSet("wazaef.accounts.v1", a); }
@@ -132,12 +139,15 @@
     var tt = tokens((j.title || "") + " " + (j.title_en || "")), th = 0;
     tt.forEach(function (t) { if (cvSet[t]) th++; });
     var titleScore = tt.length ? th / tt.length : 0;
-    var base = jSkills.length ? (0.45 * skillScore + 0.35 * titleScore + 0.20 * Math.min(1, tokenScore * 1.4))
-                              : (0.55 * titleScore + 0.45 * Math.min(1, tokenScore * 1.4));
-    if (!jSkills.length && titleScore > 0) base = Math.max(base, 0.45);
-    var score = Math.round(100 * base);
+    var titlePart = 0.55 * titleScore + 0.45 * Math.min(1, tokenScore * 1.4);
+    var base = jSkills.length
+      ? Math.max(0.62 * skillScore + 0.23 * titleScore + 0.15 * Math.min(1, tokenScore * 1.4), titlePart * 0.85)
+      : titlePart;
+    if (/محاسب|accountant/i.test(j.title || "") && (cvSet["محاسب"] || cvSet["accountant"])) base = Math.max(base, 0.45);
+    var bonus = Math.min(6, skillHit) * 0.02;
+    var score = Math.round(100 * (base + bonus));
     var missing = jSkills.filter(function (sk) { return cvSkills.indexOf(sk) === -1; }).slice(0, 3);
-    return { score: Math.max(10, Math.min(96, score)), missing: missing };
+    return { score: Math.max(10, Math.min(97, score)), missing: missing };
   }
 
   /* ---------- reading the CV file, in the browser ---------- */
@@ -521,11 +531,13 @@
         if (mode === "up") {
           if (a[email]) { authMsg(LANG === "en" ? "This email already has an account — sign in instead." : "البريد ده عنده حساب بالفعل — اعمل دخول."); return; }
           a[email] = { salt: salt, hash: h, ts: Date.now() }; setAccounts(a);
+          migrateGuest(email);
           applyUser({ email: email }); authMsg(LANG === "en" ? "Account created on this device." : "اتعمل الحساب على الجهاز ده.", true);
           el("auth").hidden = true; document.body.classList.remove("modal-open");
         } else {
           if (!a[email]) { authMsg(LANG === "en" ? "No account with this email on this device." : "مفيش حساب بالبريد ده على الجهاز."); return; }
           if (a[email].hash !== h) { authMsg(LANG === "en" ? "Wrong password." : "كلمة السر غلط."); return; }
+          migrateGuest(email);
           applyUser({ email: email }); authMsg(LANG === "en" ? "Signed in." : "دخلت.", true);
           el("auth").hidden = true; document.body.classList.remove("modal-open");
         }
