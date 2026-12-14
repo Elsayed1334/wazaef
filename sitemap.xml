@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://elsayed1334.github.io/wazaef/</loc>
-    <changefreq>daily</changefreq>
+    <changefreq>hourly</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://elsayed1334.github.io/wazaef/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://elsayed1334.github.io/wazaef/en/"/>
+  </url>
+  <url>
+    <loc>https://elsayed1334.github.io/wazaef/en/</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>
