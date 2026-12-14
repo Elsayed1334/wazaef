@@ -1,51 +1,171 @@
+/* وظائف محاسبين — منطق الصفحة: فلترة، مطابقة السيرة، سجل التقديمات، خطاب التقديم */
 (function () {
   "use strict";
+  var LANG = window.WAZAEF_LANG === "en" ? "en" : "ar";
+  var DATA_URL = window.WAZAEF_DATA || "jobs.json";
+  var T = LANG === "en" ? {
+    applied: "Applied", match: "Match", missing: "missing", noCv: "Add your CV to see matches",
+    statuses: ["Applied", "Called", "Interview", "Rejected"], remove: "Remove", empty: "No applications yet — tap “Applied” on a job.",
+    newJobs: "new jobs", updated: "Updated", copy: "Copy", copied: "Copied", dl: "Download", letterFor: "Cover letter for",
+    cvSaved: "CV saved on this device", cvCleared: "CV removed", cvShort: "That text looks too short to analyse.",
+    cvErr: "Could not read that file. Try DOCX/TXT or paste the text.", results: "jobs", of: "of",
+    letterHi: "Dear Hiring Manager,", letterBody: "I am writing to apply for the {title} position at {company} in {city}. I have {years} years of accounting experience: daily entries, bank reconciliations, monthly closing, financial statements, payroll and receivables/payables, and I work with {tools}. I would welcome the chance to discuss how I can support your team.",
+    letterEnd: "Kind regards,", noName: "[Your name]"
+  } : {
+    applied: "قدمت", match: "تطابق", missing: "ناقص عندك", noCv: "ارفع سيرتك عشان نشوف نسبة التطابق",
+    statuses: ["قدمت", "اتصلوا", "مقابلة", "مرفوض"], remove: "شيل", empty: "لسه مسجلتش أي تقديم. دوس «قدمت» على أي وظيفة.",
+    newJobs: "وظيفة جديدة", updated: "آخر تحديث", copy: "نسخ", copied: "اتنسخ", dl: "تنزيل", letterFor: "خطاب تقديم لـ",
+    cvSaved: "السيرة اتحفظت على جهازك", cvCleared: "السيرة اتشالت", cvShort: "النص قصير جدًا للتحليل.",
+    cvErr: "مش قادرين نقرا الملف ده. جرّب DOCX أو TXT أو الصق النص.", results: "وظيفة", of: "من",
+    letterHi: "السلام عليكم ورحمة الله،", letterBody: "أتقدم لكم لوظيفة {title} في {company} — {city}. عندي خبرة {years} سنوات في المحاسبة: القيود والتسويات البنكية والإقفالات الشهرية والقوائم المالية والرواتب والذمم المدينة والدائنة، وأشتغل على {tools}. يسعدني أن أناقش معكم كيف أقدر أساعد فريقكم.",
+    letterEnd: "وتفضلوا بقبول فائق الاحترام،", noName: "[اسمك]"
+  };
 
-  var state = { jobs: [], generated: null, q: "", country: "", city: "", level: "", type: "", sort: "new" };
+  var CITY_EN = { "الرياض": "Riyadh", "جدة": "Jeddah", "مكة": "Makkah", "المدينة المنورة": "Madinah", "الدمام": "Dammam", "الخبر": "Khobar", "الشرقية": "Eastern Province", "القصيم": "Qassim", "حائل": "Hail", "أبها": "Abha", "القاهرة": "Cairo", "الجيزة": "Giza", "الإسكندرية": "Alexandria", "الغربية": "Gharbia", "القليوبية": "Qalyubia", "دمياط": "Damietta", "البحيرة": "Beheira", "المنوفية": "Monufia", "أسيوط": "Asyut", "سوهاج": "Sohag", "بورسعيد": "Port Said", "السويس": "Suez", "الإسماعيلية": "Ismailia", "الفيوم": "Fayoum", "بني سويف": "Beni Suef", "المنيا": "Minya", "قنا": "Qena", "الأقصر": "Luxor", "أسوان": "Aswan", "كفر الشيخ": "Kafr El Sheikh", "الشرقيه": "Sharqia" };
+
+  var SKILLS = [
+    ["excel", ["excel", "اكسل", "إكسل"]], ["quickbooks", ["quickbooks"]], ["sap", ["sap"]], ["odoo", ["odoo"]],
+    ["erp", ["erp"]], ["ifrs", ["ifrs", "المعايير الدولية"]], ["zakat", ["zakat", "زكاة", "الزكوي", "الزكوية"]],
+    ["vat", ["vat", "القيمة المضافة"]], ["tax", ["ضريبة", "ضرائب", "الضريبية", "tax"]],
+    ["reconciliation", ["تسويات", "تسوية", "reconciliation"]], ["financial statements", ["القوائم المالية", "قوائم مالية", "financial statements"]],
+    ["closing", ["الإقفالات", "إقفال", "closing"]], ["payable", ["الدائنة", "الموردين", "payable"]],
+    ["receivable", ["المدينة", "العملاء", "receivable"]], ["payroll", ["الرواتب", "payroll"]],
+    ["cost accounting", ["محاسبة التكاليف", "cost accounting"]], ["audit", ["مراجعة", "تدقيق", "audit"]],
+    ["inventory", ["المخزون", "المخازن", "inventory"]], ["fixed assets", ["الأصول الثابتة", "fixed assets"]],
+    ["cash flow", ["التدفقات النقدية", "cash flow"]], ["budget", ["الموازنات", "الموازنة", "budget"]],
+    ["oracle", ["oracle"]], ["power bi", ["power bi"]], ["qoyod", ["قيود", "qoyod"]], ["icdl", ["icdl"]],
+    ["gaap", ["gaap"]], ["pos", ["نقاط البيع", "pos"]], ["e-archiving", ["الأرشفة الإلكترونية", "الارشفة الالكترونية", "archiving"]],
+    ["data analysis", ["تحليل البيانات", "data analysis"]], ["cash management", ["إدارة النقدية", "النقدية", "cash management"]],
+    ["tax returns", ["الإقرارات الضريبية", "الاقرارات الضريبية", "tax returns"]], ["balance sheet", ["الميزانية العمومية", "balance sheet"]], ["socpa", ["socpa", "الهيئة السعودية للمراجعين", "acca", "cma"]],
+    ["english", ["الإنجليزية", "الانجليزية", "english"]]
+  ];
+
+  var STOP = ("في من على عن الى إلى مع هذا هذه ذلك التي الذي اللي هو هي هم كل بعض او أو ثم قد كان كانت يكون تكون ليس غير بين عند حتى بعد قبل حول ضد نحو دون سوف لم لن ما لا ان أن إن أي كما لكن به له لها بهم علي عليه عليها هناك هنا نحن انا أنا انت أنت عمل وظيفة وظائف شركة مطلوب دوام كامل وقت الخ the and for with from that this are was were will would can could should have has had not but you your our their his her its about into over under more most other such than then them they we us it of to in on at by as or an is be been being").split(/\s+/);
+
+  var SKILL_INDEX = {};
+  SKILLS.forEach(function (s) { s[1].forEach(function (v) { SKILL_INDEX[norm(v)] = s[0]; }); });
+
+  var state = { jobs: [], generated: null, q: "", country: "", city: "", level: "", type: "", sort: "new", minMatch: 0, cv: null, apps: {} };
   var el = function (id) { return document.getElementById(id); };
 
   function norm(s) {
-    return (s || "")
-      .toString()
-      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
-      .replace(/[أإآٱ]/g, "ا")
-      .replace(/ى/g, "ي")
-      .replace(/ة/g, "ه")
-      .replace(/ؤ/g, "و")
-      .replace(/ئ/g, "ي")
+    return (s || "").toString().replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
       .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-      .toLowerCase()
-      .replace(/\s+/g, " ")
-      .trim();
+      .toLowerCase().replace(/[^\w\u0600-\u06FF]+/g, " ").replace(/\s+/g, " ").trim();
   }
-
-  var AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-
-  function iso(d) { return d.toISOString().slice(0, 10); }
-
-  function whenLabel(dateStr) {
-    if (!dateStr) return "";
-    var d = new Date(dateStr + "T00:00:00");
-    if (isNaN(d)) return "";
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    var days = Math.round((today - d) / 86400000);
-    if (days <= 0) return "نُشرت اليوم";
-    if (days === 1) return "نُشرت أمس";
-    if (days === 2) return "نُشرت قبل يومين";
-    if (days <= 10) return "نُشرت قبل " + days + " أيام";
-    return "نُشرت " + d.getDate() + " " + AR_MONTHS[d.getMonth()] + " " + d.getFullYear();
+  function tokens(s) {
+    var seen = {}, out = [];
+    norm(s).split(" ").forEach(function (t) {
+      if (t.length > 2 && STOP.indexOf(t) === -1 && !seen[t]) { seen[t] = 1; out.push(t); }
+    });
+    return out;
   }
-
+  function skillsIn(text) {
+    var n = " " + norm(text) + " ", out = {};
+    Object.keys(SKILL_INDEX).forEach(function (k) { if (n.indexOf(k) !== -1) out[SKILL_INDEX[k]] = 1; });
+    return Object.keys(out);
+  }
   function esc(s) {
     return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function safeUrl(u) { return typeof u === "string" && /^https:\/\//i.test(u) ? u : ""; }
 
-  function safeUrl(u) {
-    return typeof u === "string" && /^https:\/\//i.test(u) ? u : "";
+  /* ---------- storage (everything stays in this browser) ---------- */
+  function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function loadCv() { state.cv = lsGet("wazaef.cv.v1", null); }
+  function saveCv(text, name) {
+    var t = (text || "").replace(/\s+/g, " ").trim();
+    if (t.length < 60) return false;
+    state.cv = { text: t, name: name || "", ts: Date.now(), tokens: tokens(t), skills: skillsIn(t) };
+    lsSet("wazaef.cv.v1", state.cv);
+    return true;
+  }
+  function clearCv() { state.cv = null; try { localStorage.removeItem("wazaef.cv.v1"); } catch (e) {} }
+  function loadApps() { state.apps = lsGet("wazaef.apps.v1", {}); }
+  function saveApps() { lsSet("wazaef.apps.v1", state.apps); }
+
+  /* ---------- matching ---------- */
+  function jobText(j) { return [j.title, j.title_en, j.summary, j.type, j.level, j.city, j.country_ar, j.company, j.experience_raw].join(" "); }
+  function scoreJob(j) {
+    if (!state.cv) return null;
+    var jt = tokens(jobText(j)), jSkills = skillsIn(jobText(j));
+    var cvSet = {}, hit = 0;
+    (state.cv.tokens || []).forEach(function (t) { cvSet[t] = 1; });
+    jt.forEach(function (t) { if (cvSet[t]) hit++; });
+    var tokenScore = jt.length ? hit / Math.min(jt.length, 35) : 0;
+    var cvSkills = state.cv.skills || [];
+    var skillHit = 0;
+    jSkills.forEach(function (s) { if (cvSkills.indexOf(s) !== -1) skillHit++; });
+    var skillScore = jSkills.length ? skillHit / jSkills.length : 0;
+    var score = jSkills.length ? Math.round(100 * (0.4 * Math.min(1, tokenScore * 1.5) + 0.6 * skillScore))
+                               : Math.round(100 * Math.min(1, tokenScore * 1.5));
+    var missing = jSkills.filter(function (s) { return cvSkills.indexOf(s) === -1; }).slice(0, 3);
+    return { score: Math.max(5, Math.min(98, score)), missing: missing };
   }
 
+  /* ---------- reading the CV file, in the browser ---------- */
+  function pdfText(buf) {
+    return new Promise(function (resolve, reject) {
+      if (window.pdfjsLib) return resolve(window.pdfjsLib);
+      var s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      s.onload = function () {
+        try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; } catch (e) {}
+        resolve(window.pdfjsLib);
+      };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    }).then(function (lib) { return lib.getDocument({ data: buf }).promise; })
+      .then(function (doc) {
+        var out = [], chain = Promise.resolve();
+        for (var i = 1; i <= doc.numPages; i++) {
+          (function (n) {
+            chain = chain.then(function () { return doc.getPage(n).then(function (p) { return p.getTextContent(); }) })
+              .then(function (tc) { out.push(tc.items.map(function (it) { return it.str; }).join(" ")); });
+          })(i);
+        }
+        return chain.then(function () { return out.join("\n"); });
+      });
+  }
+  function docxText(buf) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf), eocd = -1;
+    for (var i = u8.length - 22; i >= 0 && i > u8.length - 66000; i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+    if (eocd < 0) return Promise.reject(new Error("zip"));
+    var count = dv.getUint16(eocd + 10, true), off = dv.getUint32(eocd + 16, true);
+    for (var k = 0; k < count; k++) {
+      if (dv.getUint32(off, true) !== 0x02014b50) break;
+      var method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+      var nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true);
+      var lho = dv.getUint32(off + 42, true);
+      var name = new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nl));
+      if (name === "word/document.xml") {
+        var lnl = dv.getUint16(lho + 26, true), lxl = dv.getUint16(lho + 28, true);
+        var start = lho + 30 + lnl + lxl, data = u8.subarray(start, start + csize);
+        var decode = function (bytes) {
+          return new TextDecoder().decode(bytes).replace(/<\/w:p>/g, "\n").replace(/<w:tab\/>/g, " ")
+            .replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+        };
+        if (method === 0) return Promise.resolve(decode(data));
+        if (typeof DecompressionStream === "undefined") return Promise.reject(new Error("no inflate"));
+        var stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return new Response(stream).arrayBuffer().then(function (ab) { return decode(new Uint8Array(ab)); });
+      }
+      off += 46 + nl + xl + cl;
+    }
+    return Promise.reject(new Error("no document.xml"));
+  }
+  function readFile(file) {
+    var n = file.name || "";
+    if (/\.pdf$/i.test(n)) return file.arrayBuffer().then(pdfText);
+    if (/\.docx$/i.test(n)) return file.arrayBuffer().then(docxText);
+    return file.text();
+  }
+
+  /* ---------- filters + rendering ---------- */
   function passes(j) {
     if (state.country && j.country !== state.country) return false;
     if (state.city && j.city !== state.city) return false;
@@ -53,116 +173,224 @@
     if (state.type && j.type !== state.type) return false;
     if (state.q) {
       var hay = norm([j.title, j.title_en, j.company, j.city, j.country_ar, j.type, j.level, j.summary].join(" "));
-      var needle = norm(state.q);
-      var words = needle.split(" ").filter(Boolean);
-      for (var i = 0; i < words.length; i++) { if (hay.indexOf(words[i]) === -1) return false; }
+      var w = norm(state.q).split(" ").filter(Boolean);
+      for (var i = 0; i < w.length; i++) if (hay.indexOf(w[i]) === -1) return false;
     }
+    if (state.minMatch && state.cv) { var s = scoreJob(j); if (!s || s.score < state.minMatch) return false; }
     return true;
   }
-
-  function fillSelect(sel, values, keepFirst) {
-    var current = sel.value;
-    var head = sel.options[0] ? sel.options[0].outerHTML : "";
+  function fillSelect(sel, values) {
+    var cur = sel.value, head = sel.options[0] ? sel.options[0].outerHTML : "";
     sel.innerHTML = head;
-    values.forEach(function (v) {
-      var o = document.createElement("option");
-      o.value = v; o.textContent = v;
-      sel.appendChild(o);
-    });
-    if (values.indexOf(current) !== -1) sel.value = current;
-    else if (keepFirst) sel.value = "";
+    values.forEach(function (v) { var o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+    sel.value = values.indexOf(cur) !== -1 ? cur : "";
   }
-
   function refreshSelects() {
     var scope = state.jobs.filter(function (j) { return !state.country || j.country === state.country; });
     var cities = {}, types = {};
     scope.forEach(function (j) { if (j.city) cities[j.city] = (cities[j.city] || 0) + 1; if (j.type) types[j.type] = 1; });
-    var cityList = Object.keys(cities).sort(function (a, b) { return cities[b] - cities[a]; });
-    fillSelect(el("city"), cityList, true);
-    fillSelect(el("type"), Object.keys(types).sort(), true);
+    fillSelect(el("city"), Object.keys(cities).sort(function (a, b) { return cities[b] - cities[a]; }));
+    fillSelect(el("type"), Object.keys(types).sort());
   }
-
+  function cityName(j) { return LANG === "en" ? (CITY_EN[j.city] || j.city || "") : (j.city || j.country_ar); }
+  function countryName(j) { return LANG === "en" ? (j.country === "SA" ? "Saudi Arabia" : "Egypt") : j.country_ar; }
+  function levelName(l) { return LANG === "en" ? ({ "مبتدئ": "Entry", "متوسط": "Mid", "خبير": "Senior" }[l] || l) : l; }
+  function typeName(t) { return LANG === "en" ? ({ "دوام كامل": "Full-time", "دوام جزئي": "Part-time", "متدرب": "Internship", "عن بعد": "Remote" }[t] || t) : t; }
+  function daysAgo(ds) {
+    var d = new Date(ds + "T00:00:00");
+    if (isNaN(d)) return 999;
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    return Math.round((t - d) / 86400000);
+  }
+  function whenLabel(ds) {
+    var days = daysAgo(ds);
+    if (LANG === "en") return days <= 0 ? "Posted today" : days === 1 ? "Posted yesterday" : days <= 10 ? "Posted " + days + " days ago" : "Posted " + ds;
+    return days <= 0 ? "نُشرت اليوم" : days === 1 ? "نُشرت أمس" : days === 2 ? "نُشرت قبل يومين" : days <= 10 ? "نُشرت قبل " + days + " أيام" : "نُشرت " + ds;
+  }
   function card(j) {
     var url = safeUrl(j.url);
-    var isNew = (function () {
-      var d = new Date(j.date + "T00:00:00");
-      if (isNaN(d)) return false;
-      var today = new Date(); today.setHours(0, 0, 0, 0);
-      return Math.round((today - d) / 86400000) <= 2;
-    })();
-    var parts = [];
-    parts.push('<article class="job">');
-    parts.push('<div class="job-top">');
-    parts.push('<span class="badge">' + esc(j.source || "إعلان") + "</span>");
-    parts.push('<span class="badge lvl">' + esc(j.level || "غير محدد") + "</span>");
-    if (isNew) parts.push('<span class="badge new">جديد</span>');
-    parts.push("</div>");
-    parts.push("<h3>" + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener nofollow">' + esc(j.title) + "</a>" : esc(j.title)) + "</h3>");
-    parts.push('<div class="meta"><b>' + esc(j.company) + "</b><span>·</span><span>" + esc(j.city || j.country_ar) + "، " + esc(j.country_ar) + "</span></div>");
-    if (j.summary) parts.push('<p class="sum">' + esc(j.summary) + "</p>");
-    parts.push('<div class="job-foot"><span class="when">' + esc(whenLabel(j.date)) + (j.type ? " · " + esc(j.type) : "") + "</span>");
-    parts.push(url ? '<a class="go" href="' + esc(url) + '" target="_blank" rel="noopener nofollow">التفاصيل والتقديم ↗</a>' : "");
-    parts.push("</div></article>");
-    return parts.join("");
+    var title = (LANG === "en" && j.title_en) ? j.title_en : j.title;
+    var s = scoreJob(j);
+    var app = state.apps[j.id];
+    var p = [];
+    p.push('<article class="job" data-id="' + esc(j.id) + '">');
+    p.push('<div class="job-top"><span class="badge">' + esc(j.source || "") + '</span><span class="badge lvl">' + esc(levelName(j.level)) + "</span>");
+    if (daysAgo(j.date) <= 2) p.push('<span class="badge new">' + (LANG === "en" ? "New" : "جديد") + "</span>");
+    if (s) p.push('<span class="badge match' + (s.score >= 60 ? " hi" : "") + '">' + T.match + " " + s.score + "%</span>");
+    if (app) p.push('<span class="badge done">' + esc(T.statuses[app.status]) + "</span>");
+    p.push("</div>");
+    p.push("<h3>" + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener nofollow">' + esc(title) + "</a>" : esc(title)) + "</h3>");
+    p.push('<div class="meta"><b>' + esc(j.company) + "</b><span>·</span><span>" + esc(cityName(j)) + ", " + esc(countryName(j)) + "</span></div>");
+    if (j.summary) p.push('<p class="sum">' + esc(j.summary) + "</p>");
+    if (s && s.missing.length) p.push('<p class="miss">' + T.missing + ": " + esc(s.missing.join(" · ")) + "</p>");
+    p.push('<div class="job-foot"><span class="when">' + esc(whenLabel(j.date)) + (j.type ? " · " + esc(typeName(j.type)) : "") + "</span>");
+    p.push('<span class="acts">');
+    p.push('<button class="btn-mini applied' + (app ? " on" : "") + '" data-act="apply" data-id="' + esc(j.id) + '">' + T.applied + "</button>");
+    p.push('<button class="btn-mini" data-act="letter" data-id="' + esc(j.id) + '">' + (LANG === "en" ? "Letter" : "خطاب") + "</button>");
+    if (url) p.push('<a class="go" href="' + esc(url) + '" target="_blank" rel="noopener nofollow">' + (LANG === "en" ? "Details ↗" : "التفاصيل والتقديم ↗") + "</a>");
+    p.push("</span></div></article>");
+    return p.join("");
   }
-
   function render() {
     var list = state.jobs.filter(passes);
     list.sort(function (a, b) {
-      var x = a.date || "", y = b.date || "";
-      return state.sort === "old" ? (x < y ? -1 : x > y ? 1 : 0) : (x > y ? -1 : x < y ? 1 : 0);
+      if (state.minMatch && state.cv) { var x = scoreJob(a).score, y = scoreJob(b).score; if (x !== y) return y - x; }
+      return state.sort === "old" ? (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) : (a.date > b.date ? -1 : a.date < b.date ? 1 : 0);
     });
     el("jobs").innerHTML = list.map(card).join("");
     el("empty").hidden = list.length !== 0;
-    el("result-count").textContent = list.length + " وظيفة" + (list.length !== state.jobs.length ? " من " + state.jobs.length : "");
-
+    el("result-count").textContent = list.length + " " + T.results + (list.length !== state.jobs.length ? " " + T.of + " " + state.jobs.length : "");
     var chips = [];
-    if (state.country) chips.push(state.country === "SA" ? "السعودية" : "مصر");
+    if (state.country) chips.push(state.country === "SA" ? (LANG === "en" ? "Saudi Arabia" : "السعودية") : (LANG === "en" ? "Egypt" : "مصر"));
     if (state.city) chips.push(state.city);
-    if (state.level) chips.push(state.level);
-    if (state.type) chips.push(state.type);
-    if (state.q) chips.push('«' + state.q + '»');
-    el("active-filters").textContent = chips.length ? "فلتر: " + chips.join(" · ") : "";
+    if (state.level) chips.push(levelName(state.level));
+    if (state.type) chips.push(typeName(state.type));
+    if (state.minMatch) chips.push(T.match + " ≥ " + state.minMatch + "%");
+    if (state.q) chips.push("«" + state.q + "»");
+    el("active-filters").textContent = chips.length ? (LANG === "en" ? "Filter: " : "فلتر: ") + chips.join(" · ") : "";
     syncUrl();
   }
-
   function syncUrl() {
     var p = new URLSearchParams();
-    ["q", "country", "city", "level", "type", "sort"].forEach(function (k) {
+    ["q", "country", "city", "level", "type", "sort", "minMatch"].forEach(function (k) {
       if (state[k] && !(k === "sort" && state[k] === "new")) p.set(k, state[k]);
     });
     var qs = p.toString();
     history.replaceState(null, "", qs ? "?" + qs : location.pathname);
   }
 
-  function readUrl() {
-    var p = new URLSearchParams(location.search);
-    ["q", "country", "city", "level", "type", "sort"].forEach(function (k) {
-      if (p.get(k)) state[k] = p.get(k);
-    });
+  /* ---------- applications tracker ---------- */
+  function renderTracker() {
+    var ids = Object.keys(state.apps);
+    var counts = [0, 0, 0, 0];
+    ids.forEach(function (id) { var a = state.apps[id]; if (a && counts[a.status] != null) counts[a.status]++; });
+    el("trk-count").textContent = ids.length;
+    for (var i = 0; i < 4; i++) { var c = el("trk-c" + i); if (c) c.textContent = counts[i]; }
+    var box = el("trk-list");
+    if (!ids.length) { box.innerHTML = '<p class="muted">' + T.empty + "</p>"; return; }
+    var byId = {};
+    state.jobs.forEach(function (j) { byId[j.id] = j; });
+    ids.sort(function (a, b) { return (state.apps[b].ts || 0) - (state.apps[a].ts || 0); });
+    box.innerHTML = ids.map(function (id) {
+      var j = byId[id] || { title: "#" + id, company: "", url: "" }, a = state.apps[id];
+      var opts = T.statuses.map(function (s, i) { return '<option value="' + i + '"' + (i === a.status ? " selected" : "") + ">" + s + "</option>"; }).join("");
+      var d = new Date(a.ts || Date.now());
+      return '<div class="trk-row"><div class="trk-main"><b>' + esc((LANG === "en" && j.title_en) ? j.title_en : j.title) + "</b><span>" + esc(j.company || "") + " · " + d.toLocaleDateString(LANG === "en" ? "en-GB" : "ar-EG") + "</span></div>" +
+        '<select data-act="status" data-id="' + esc(id) + '">' + opts + "</select>" +
+        '<button class="btn-mini" data-act="unapply" data-id="' + esc(id) + '">' + T.remove + "</button>" +
+        (safeUrl(j.url) ? '<a class="btn-mini" href="' + esc(j.url) + '" target="_blank" rel="noopener nofollow">↗</a>' : "") + "</div>";
+    }).join("");
   }
 
+  /* ---------- cover letter ---------- */
+  var TOOL_KEYS = ["excel", "quickbooks", "qoyod", "erp", "sap", "odoo", "oracle", "power bi", "icdl"];
+  function cvYears() {
+    var t = (state.cv && state.cv.text) || "";
+    var m = t.match(/(\d{1,2})\s*(?:\+|سنة|سنوات|سنين|years|yrs)/i);
+    if (m) { var n = parseInt(m[1], 10); if (n > 0 && n < 40) return n; }
+    if (/تسع|تسعة|nine/i.test(t)) return 9;
+    if (/عشر|ten/i.test(t)) return 10;
+    return null;
+  }
+  function buildLetter(j) {
+    var name = "";
+    if (state.cv && state.cv.text) {
+      var first = state.cv.text.split("\n")[0].split(/[|,–-]/)[0].trim();
+      if (first.length > 2 && first.length < 40 && /[A-Za-z\u0600-\u06FF]/.test(first)) name = first;
+    }
+    var cvSkills = (state.cv && state.cv.skills) || [];
+    var tools = TOOL_KEYS.filter(function (k) { return cvSkills.indexOf(k) !== -1; })
+      .map(function (k) { return { "qoyod": LANG === "en" ? "Qoyod" : "قيود", "quickbooks": "QuickBooks", "excel": "Excel", "erp": "ERP", "sap": "SAP", "odoo": "Odoo", "oracle": "Oracle", "power bi": "Power BI", "icdl": "ICDL" }[k]; })
+      .slice(0, 4);
+    var years = cvYears();
+    var body = T.letterBody
+      .replace("{title}", j.title)
+      .replace("{company}", j.company)
+      .replace("{city}", cityName(j) || countryName(j))
+      .replace("{years}", years ? (LANG === "en" ? years : String(years).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; })) : (LANG === "en" ? "several" : "أكثر من"))
+      .replace("{tools}", tools.length ? tools.join(LANG === "en" ? ", " : " و") : (LANG === "en" ? "Excel and accounting systems" : "Excel والأنظمة المحاسبية"));
+    var extra = cvSkills.length ? (LANG === "en" ? "\n\nHighlights from my CV: " + cvSkills.slice(0, 5).join(", ") + "." : "\n\nأهم ما في سيرتي: " + cvSkills.slice(0, 5).join("، ") + ".") : "";
+    return T.letterHi + "\n\n" + body + extra + "\n\n" + T.letterEnd + "\n" + (name || T.noName) + "\n" + (safeUrl(j.url) ? "\n" + j.url : "");
+  }
+  function openLetter(id) {
+    var j = state.jobs.filter(function (x) { return x.id === id; })[0];
+    if (!j) return;
+    el("letter-title").textContent = T.letterFor + ": " + ((LANG === "en" && j.title_en) ? j.title_en : j.title);
+    el("letter-text").value = buildLetter(j);
+    el("letter").hidden = false;
+    document.body.classList.add("modal-open");
+  }
+  function closeLetter() { el("letter").hidden = true; document.body.classList.remove("modal-open"); }
+
+  /* ---------- CV panel ---------- */
+  function cvStatus() {
+    var s = el("cv-status");
+    if (!state.cv) { s.textContent = ""; s.className = "cv-status"; return; }
+    s.textContent = T.cvSaved + " · " + (state.cv.tokens || []).length + " " + (LANG === "en" ? "keywords" : "كلمة") + " · " + (state.cv.skills || []).length + " " + (LANG === "en" ? "skills" : "مهارة");
+    s.className = "cv-status ok";
+  }
+  function handleCvFile(file) {
+    if (!file) return;
+    el("cv-status").textContent = "…";
+    readFile(file).then(function (txt) {
+      if (saveCv(txt, file.name)) { cvStatus(); render(); } else { el("cv-status").textContent = T.cvShort; }
+    }).catch(function () { el("cv-status").textContent = T.cvErr; });
+  }
+
+  /* ---------- live refresh ---------- */
+  var lastIds = {};
+  function fetchJobs(first) {
+    return fetch(DATA_URL + (DATA_URL.indexOf("?") === -1 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("jobs.json " + r.status); return r.json(); })
+      .then(function (data) {
+        var jobs = (data.jobs || []).filter(function (j) { return j && j.title && j.url; });
+        var fresh = 0;
+        jobs.forEach(function (j) { if (!lastIds[j.id]) fresh++; });
+        var had = Object.keys(lastIds).length;
+        jobs.forEach(function (j) { lastIds[j.id] = 1; });
+        state.jobs = jobs;
+        state.generated = data.generated_at || null;
+        if (!first) refreshSelects();
+        stats();
+        render();
+        renderTracker();
+        if (!first && had && fresh) {
+          el("newbar-text").textContent = (LANG === "en" ? fresh + " new jobs just arrived" : fresh + " وظيفة جديدة وصلت") ;
+          el("newbar").classList.add("flash");
+        }
+        return jobs;
+      });
+  }
   function stats() {
     var now = new Date(); now.setHours(0, 0, 0, 0);
-    var fresh = state.jobs.filter(function (j) {
-      var d = new Date(j.date + "T00:00:00");
-      return !isNaN(d) && Math.round((now - d) / 86400000) <= 3;
-    }).length;
+    var sa = 0, eg = 0, fresh = 0;
+    state.jobs.forEach(function (j) {
+      if (j.country === "SA") sa++; else if (j.country === "EG") eg++;
+      if (daysAgo(j.date) <= 3) fresh++;
+    });
     el("stat-total").textContent = state.jobs.length;
-    el("stat-sa").textContent = state.jobs.filter(function (j) { return j.country === "SA"; }).length;
-    el("stat-eg").textContent = state.jobs.filter(function (j) { return j.country === "EG"; }).length;
+    el("stat-sa").textContent = sa;
+    el("stat-eg").textContent = eg;
     el("stat-new").textContent = fresh;
+    var stamp = "";
     if (state.generated) {
       var d = new Date(state.generated);
-      var t = isNaN(d) ? "" : d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
-      el("stamp").textContent = "آخر تحديث: " + (t || "اليوم");
+      if (!isNaN(d)) {
+        var hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+        var day = d.toLocaleDateString(LANG === "en" ? "en-GB" : "ar-EG", { day: "numeric", month: "long" });
+        stamp = T.updated + ": " + day + " — " + hh + ":" + mm;
+      }
     }
+    el("stamp").textContent = stamp || "";
+    var n = fresh;
+    el("newbar-text").textContent = (LANG === "en" ? n + " jobs added in the last 3 days" : n + " وظيفة اتضافت آخر ٣ أيام");
   }
 
+  /* ---------- boot ---------- */
   function bind() {
     el("q").addEventListener("input", function (e) { state.q = e.target.value.trim(); render(); });
     el("btn-clear").addEventListener("click", function () {
-      state.q = ""; state.city = ""; state.level = ""; state.type = ""; state.country = "";
+      state.q = ""; state.city = ""; state.level = ""; state.type = ""; state.country = ""; state.minMatch = 0;
       el("q").value = ""; el("level").value = ""; el("city").value = ""; el("type").value = "";
       document.querySelectorAll("#country-chips .chip").forEach(function (c) { c.classList.toggle("on", c.dataset.country === ""); });
       refreshSelects(); render();
@@ -174,35 +402,77 @@
         state.city = ""; refreshSelects(); render();
       });
     });
-    ["city", "level", "type", "sort"].forEach(function (k) {
-      el(k).addEventListener("change", function (e) { state[k] = e.target.value; render(); });
+    ["city", "level", "type", "sort"].forEach(function (k) { el(k).addEventListener("change", function (e) { state[k] = e.target.value; render(); }); });
+    el("cv-file").addEventListener("change", function (e) { handleCvFile(e.target.files && e.target.files[0]); });
+    el("cv-save-text").addEventListener("click", function () {
+      var t = el("cv-text").value;
+      if (saveCv(t, "")) { cvStatus(); render(); el("cv-text").value = ""; } else { el("cv-status").textContent = T.cvShort; }
     });
+    el("cv-clear").addEventListener("click", function () { clearCv(); cvStatus(); render(); el("cv-status").textContent = T.cvCleared; });
+    el("cv-match").addEventListener("click", function () {
+      if (!state.cv) { el("cv-status").textContent = T.noCv; return; }
+      state.minMatch = state.minMatch ? 0 : 55;
+      this.classList.toggle("on", !!state.minMatch);
+      render();
+    });
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-act]");
+      if (!b) return;
+      var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
+      if (act === "apply") {
+        if (state.apps[id]) delete state.apps[id]; else state.apps[id] = { status: 0, ts: Date.now() };
+        saveApps(); render(); renderTracker();
+      } else if (act === "unapply") { delete state.apps[id]; saveApps(); render(); renderTracker(); }
+      else if (act === "status") { state.apps[id] = { status: parseInt(b.value, 10) || 0, ts: (state.apps[id] || {}).ts || Date.now() }; saveApps(); render(); renderTracker(); }
+      else if (act === "letter") { openLetter(id); }
+    });
+    document.addEventListener("change", function (e) {
+      var b = e.target.closest('[data-act="status"]');
+      if (!b) return;
+      var id = b.getAttribute("data-id");
+      state.apps[id] = { status: parseInt(b.value, 10) || 0, ts: (state.apps[id] || {}).ts || Date.now() };
+      saveApps(); render(); renderTracker();
+    });
+    el("letter-close").addEventListener("click", closeLetter);
+    el("letter-copy").addEventListener("click", function () {
+      var t = el("letter-text");
+      t.select(); try { document.execCommand("copy"); } catch (e) {}
+      if (navigator.clipboard) navigator.clipboard.writeText(t.value).catch(function () {});
+      this.textContent = T.copied; var self = this; setTimeout(function () { self.textContent = T.copy; }, 1500);
+    });
+    el("letter-dl").addEventListener("click", function () {
+      var blob = new Blob([el("letter-text").value], { type: "text/plain;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "cover-letter.txt";
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+    el("letter").addEventListener("click", function (e) { if (e.target === this) closeLetter(); });
   }
-
+  function readUrl() {
+    var p = new URLSearchParams(location.search);
+    ["q", "country", "city", "level", "type", "sort"].forEach(function (k) { if (p.get(k)) state[k] = p.get(k); });
+    if (p.get("minMatch")) state.minMatch = parseInt(p.get("minMatch"), 10) || 0;
+  }
   function boot() {
-    readUrl();
-    bind();
-    fetch("jobs.json", { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("jobs.json " + r.status); return r.json(); })
-      .then(function (data) {
-        state.jobs = (data.jobs || []).filter(function (j) { return j && j.title && j.url; });
-        state.generated = data.generated_at || null;
-        if (state.q) el("q").value = state.q;
-        if (state.level) el("level").value = state.level;
-        if (state.country) document.querySelectorAll("#country-chips .chip").forEach(function (x) { x.classList.toggle("on", x.dataset.country === state.country); });
-        refreshSelects();
-        if (state.city) el("city").value = state.city;
-        if (state.type) el("type").value = state.type;
-        el("sort").value = state.sort;
-        stats(); render();
-      })
-      .catch(function (err) {
-        el("stamp").textContent = "تعذّر تحميل القايمة";
-        el("empty").hidden = false;
-        el("empty").textContent = "مش قادرين نحمّل قايمة الوظائف دلوقتي. جرّب تحديث الصفحة بعد شوية.";
-        console.error(err);
-      });
+    readUrl(); loadCv(); loadApps(); bind(); cvStatus(); renderTracker();
+    if (state.q) el("q").value = state.q;
+    if (state.level) el("level").value = state.level;
+    if (state.country) document.querySelectorAll("#country-chips .chip").forEach(function (x) { x.classList.toggle("on", x.dataset.country === state.country); });
+    if (state.minMatch) el("cv-match").classList.add("on");
+    fetchJobs(true).then(function () {
+      refreshSelects();
+      if (state.city) el("city").value = state.city;
+      if (state.type) el("type").value = state.type;
+      el("sort").value = state.sort;
+      render(); renderTracker();
+    }).catch(function (err) {
+      el("stamp").textContent = LANG === "en" ? "Could not load the list" : "تعذّر تحميل القايمة";
+      el("empty").hidden = false;
+      el("empty").textContent = LANG === "en" ? "We could not load the job list right now. Please refresh in a moment." : "مش قادرين نحمّل قايمة الوظائف دلوقتي. جرّب تحديث الصفحة بعد شوية.";
+      console.error(err);
+    });
+    setInterval(function () { fetchJobs(false).catch(function () {}); }, 15 * 60 * 1000);
   }
-
   document.addEventListener("DOMContentLoaded", boot);
 })();
