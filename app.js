@@ -45,7 +45,7 @@
   var SKILL_INDEX = {};
   SKILLS.forEach(function (s) { s[1].forEach(function (v) { SKILL_INDEX[norm(v)] = s[0]; }); });
 
-  var state = { jobs: [], generated: null, q: "", country: "", city: "", level: "", type: "", sort: "new", minMatch: 0, cv: null, apps: {}, saved: {}, user: null };
+  var state = { jobs: [], generated: null, q: "", country: "", city: "", level: "", type: "", sort: "new", minMatch: 0, cv: null, apps: {}, saved: {}, user: null, alert: null };
   var el = function (id) { return document.getElementById(id); };
 
   function norm(s) {
@@ -96,7 +96,7 @@
   function applyUser(user) {
     state.user = user || null;
     lsSet("wazaef.session.v1", state.user);
-    loadCv(); loadApps(); loadSaved();
+    loadCv(); loadApps(); loadSaved(); loadAlert();
     cvStatus(); render(); renderTracker(); renderSaved(); authUI();
   }
   function authUI() {
@@ -341,6 +341,65 @@
     }).join("");
   }
 
+  /* ---------- job alerts (saved criteria) ---------- */
+  function loadAlert() { state.alert = lsGet(acctKey("alert"), null); }
+  function saveAlert(a) { state.alert = a; lsSet(acctKey("alert"), a); renderAlert(); }
+  function currentCriteria() {
+    return { country: state.country, city: state.city, level: state.level, type: state.type, q: state.q };
+  }
+  function criteriaText(c) {
+    var p = [];
+    if (c.country) p.push(c.country === "SA" ? (LANG === "en" ? "Saudi Arabia" : "السعودية") : (LANG === "en" ? "Egypt" : "مصر"));
+    if (c.city) p.push(c.city);
+    if (c.level) p.push(levelName(c.level));
+    if (c.type) p.push(typeName(c.type));
+    if (c.q) p.push("«" + c.q + "»");
+    return p.length ? p.join(" · ") : (LANG === "en" ? "every new job" : "أي وظيفة جديدة");
+  }
+  function matchesCriteria(j, c) {
+    if (c.country && j.country !== c.country) return false;
+    if (c.city && j.city !== c.city) return false;
+    if (c.level && j.level !== c.level) return false;
+    if (c.type && j.type !== c.type) return false;
+    if (c.q) {
+      var hay = norm([j.title, j.title_en, j.company, j.city, j.summary].join(" "));
+      var w = norm(c.q).split(" ").filter(Boolean);
+      for (var i = 0; i < w.length; i++) if (hay.indexOf(w[i]) === -1) return false;
+    }
+    return true;
+  }
+  function alertMatches() {
+    if (!state.alert || !state.alert.on) return [];
+    var seen = {};
+    (state.alert.seen || []).forEach(function (id) { seen[id] = 1; });
+    return state.jobs.filter(function (j) { return matchesCriteria(j, state.alert.criteria) && !seen[j.id]; });
+  }
+  function renderAlert() {
+    var st = el("alert-status"), info = el("alert-info"), tg = el("alert-toggle");
+    if (!st) return;
+    if (!state.alert) {
+      st.textContent = LANG === "en" ? "No alert saved" : "مفيش تنبيه محفوظ";
+      st.className = "cv-status";
+      info.textContent = "";
+      if (tg) tg.textContent = LANG === "en" ? "Turn on" : "تشغيل";
+      return;
+    }
+    var n = alertMatches().length;
+    st.textContent = (state.alert.on ? (LANG === "en" ? "On · " : "شغّال · ") : (LANG === "en" ? "Off · " : "موقوف · ")) + criteriaText(state.alert.criteria);
+    st.className = "cv-status" + (state.alert.on ? " ok" : "");
+    info.textContent = n ? (LANG === "en" ? n + " new matching jobs since you saved this alert." : n + " وظيفة مطابقة جديدة من وقت ما حفظت التنبيه.")
+                         : (LANG === "en" ? "No new matches yet — we check every 15 minutes while the page is open." : "مفيش جديد لحد الآن — بنفحص كل ١٥ دقيقة طول ما الصفحة مفتوحة.");
+    if (tg) tg.textContent = state.alert.on ? (LANG === "en" ? "Turn off" : "إيقاف") : (LANG === "en" ? "Turn on" : "تشغيل");
+  }
+  function markAlertSeen() {
+    if (!state.alert) return;
+    var ids = {};
+    (state.alert.seen || []).forEach(function (i) { ids[i] = 1; });
+    state.jobs.forEach(function (j) { if (matchesCriteria(j, state.alert.criteria)) ids[j.id] = 1; });
+    state.alert.seen = Object.keys(ids).slice(-400);
+    lsSet(acctKey("alert"), state.alert);
+  }
+
   /* ---------- cover letter ---------- */
   var TOOL_KEYS = ["excel", "quickbooks", "qoyod", "erp", "sap", "odoo", "oracle", "power bi", "icdl"];
   var SKILL_AR = { "excel": "Excel", "quickbooks": "QuickBooks", "qoyod": "قيود", "erp": "ERP", "sap": "SAP", "odoo": "Odoo", "oracle": "Oracle", "power bi": "Power BI", "icdl": "ICDL", "ifrs": "IFRS", "zakat": "الزكاة", "vat": "ضريبة القيمة المضافة", "tax": "الضرائب", "tax returns": "الإقرارات الضريبية", "reconciliation": "التسويات البنكية", "financial statements": "القوائم المالية", "closing": "الإقفالات الشهرية", "payable": "الذمم الدائنة", "receivable": "الذمم المدينة", "payroll": "الرواتب", "cost accounting": "محاسبة التكاليف", "audit": "المراجعة", "inventory": "المخزون", "fixed assets": "الأصول الثابتة", "cash flow": "التدفقات النقدية", "budget": "الموازنات", "socpa": "SOCPA", "gaap": "GAAP", "pos": "نقاط البيع", "e-archiving": "الأرشفة الإلكترونية", "data analysis": "تحليل البيانات", "cash management": "إدارة النقدية", "balance sheet": "الميزانية العمومية", "english": "الإنجليزية" };
@@ -417,8 +476,21 @@
         render();
         renderTracker();
         if (!first && had && fresh) {
-          el("newbar-text").textContent = (LANG === "en" ? fresh + " new jobs just arrived" : fresh + " وظيفة جديدة وصلت") ;
+          el("newbar-text").textContent = (LANG === "en" ? fresh + " new jobs just arrived" : fresh + " وظيفة جديدة وصلت");
           el("newbar").classList.add("flash");
+        }
+        if (!first) {
+          var hits = alertMatches();
+          if (hits.length) {
+            el("newbar-text").textContent = LANG === "en" ? hits.length + " new job(s) match your alert" : hits.length + " وظيفة جديدة مطابقة لتنبيهك";
+            el("newbar").classList.add("flash");
+            try {
+              if (window.Notification && Notification.permission === "granted") {
+                new Notification(LANG === "en" ? "MIHNA alert" : "تنبيه مهنة", { body: (LANG === "en" ? hits.length + " new matching jobs" : hits.length + " وظيفة مطابقة جديدة") + ": " + hits.slice(0, 2).map(function (j) { return j.title; }).join(" · ") });
+              }
+            } catch (e) {}
+          }
+          renderAlert();
         }
         return jobs;
       });
@@ -515,6 +587,21 @@
     });
     el("letter").addEventListener("click", function (e) { if (e.target === this) closeLetter(); });
 
+    /* alerts */
+    if (el("alert-save")) {
+      el("alert-save").addEventListener("click", function () {
+        var c = currentCriteria();
+        saveAlert({ criteria: c, on: true, seen: state.jobs.filter(function (j) { return matchesCriteria(j, c); }).map(function (j) { return j.id; }).slice(-400), ts: Date.now() });
+        try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
+        el("alert-info").textContent = LANG === "en" ? "Alert saved. You will see matching jobs here as they arrive." : "التنبيه اتحفظ. أي وظيفة مطابقة جديدة هتظهرلك هنا أول ما تنزل.";
+      });
+      el("alert-toggle").addEventListener("click", function () {
+        if (!state.alert) { el("alert-info").textContent = LANG === "en" ? "Save a filter as an alert first." : "احفظ فلتر كتنبيه الأول."; return; }
+        state.alert.on = !state.alert.on; lsSet(acctKey("alert"), state.alert); renderAlert();
+      });
+      el("alert-clear").addEventListener("click", function () { state.alert = null; try { localStorage.removeItem(acctKey("alert")); } catch (e) {} renderAlert(); });
+    }
+
     /* account */
     var mode = "in";
     el("auth-btn").addEventListener("click", function () { el("auth").hidden = false; document.body.classList.add("modal-open"); authUI(); });
@@ -561,7 +648,7 @@
     if (p.get("minMatch")) state.minMatch = parseInt(p.get("minMatch"), 10) || 0;
   }
   function boot() {
-    readUrl(); state.user = currentAccount(); loadCv(); loadApps(); loadSaved(); bind(); cvStatus(); renderTracker(); renderSaved(); authUI();
+    readUrl(); state.user = currentAccount(); loadCv(); loadApps(); loadSaved(); loadAlert(); bind(); cvStatus(); renderTracker(); renderSaved(); renderAlert(); authUI();
     if (state.q) el("q").value = state.q;
     if (state.level) el("level").value = state.level;
     if (state.country) document.querySelectorAll("#country-chips .chip").forEach(function (x) { x.classList.toggle("on", x.dataset.country === state.country); });
