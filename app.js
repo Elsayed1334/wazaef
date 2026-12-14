@@ -271,6 +271,7 @@
     p.push('<button class="btn-mini applied' + (app ? " on" : "") + '" data-act="apply" data-id="' + esc(j.id) + '">' + T.applied + "</button>");
     p.push('<button class="btn-mini' + (state.saved[j.id] ? " on" : "") + '" data-act="save" data-id="' + esc(j.id) + '" title="' + (LANG === "en" ? "Save job" : "حفظ الوظيفة") + '">' + (state.saved[j.id] ? "★" : "☆") + "</button>");
     p.push('<button class="btn-mini" data-act="letter" data-id="' + esc(j.id) + '">' + (LANG === "en" ? "Letter" : "خطاب") + "</button>");
+    p.push('<button class="btn-mini" data-act="analyze" data-id="' + esc(j.id) + '">' + (LANG === "en" ? "Gap" : "تحليل") + "</button>");
     if (url) p.push('<a class="go" href="' + esc(url) + '" target="_blank" rel="noopener nofollow">' + (LANG === "en" ? "Details ↗" : "التفاصيل والتقديم ↗") + "</a>");
     p.push("</span></div></article>");
     return p.join("");
@@ -339,6 +340,56 @@
         '<button class="btn-mini" data-act="unsave" data-id="' + esc(id) + '">' + T.remove + "</button>" +
         (safeUrl(j.url) ? '<a class="btn-mini" href="' + esc(j.url) + '" target="_blank" rel="noopener nofollow">↗</a>' : "") + "</div>";
     }).join("");
+  }
+
+  /* ---------- CV gap analysis ---------- */
+  function jobYears(j) {
+    var t = ((j.experience_raw || "") + " " + (j.summary || "")).replace(/[\u200e\u200f]/g, "").replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+    var m = t.match(/(\d{1,2})\s*(?:-|–|إلى|to)\s*(\d{1,2})/);
+    if (m) return { min: parseInt(m[1], 10), max: parseInt(m[2], 10) };
+    var s1 = t.match(/(\d{1,2})\s*(?:\+|سنة|سنوات|years)/);
+    if (s1) return { min: parseInt(s1[1], 10), max: parseInt(s1[1], 10) };
+    if (/مبتدئ|junior|entry/i.test(t)) return { min: 0, max: 1 };
+    if (/senior|خبير|أول|كبير/i.test(t)) return { min: 4, max: 7 };
+    return null;
+  }
+  var CERT_WORDS = [["SOCPA", /socpa|الهيئة السعودية للمراجعين|المحاسبين القانونيين/i], ["CMA", /\bcma\b/i], ["ACCA", /\bacca\b/i], ["CPA", /\bcpa\b/i], ["IFRS", /\bifrs\b/i], ["DipIFR", /dipifr/i]];
+  function analyzeJob(j) {
+    var s = scoreJob(j) || { score: 0, missing: [] };
+    var cvTokens = {}, cvSkills = (state.cv && state.cv.skills) || [];
+    ((state.cv && state.cv.tokens) || []).forEach(function (t) { cvTokens[t] = 1; });
+    var jobToks = tokens(jobText(j));
+    var missingWords = [];
+    jobToks.forEach(function (t) {
+      if (!cvTokens[t] && t.length > 3 && missingWords.indexOf(t) === -1) missingWords.push(t);
+    });
+    var jt = (jobText(j) + " " + (j.title || "")).toLowerCase();
+    var certs = [];
+    CERT_WORDS.forEach(function (c) { if (c[1].test(jt) && !c[1].test((state.cv && state.cv.text) || "")) certs.push(c[0]); });
+    var need = jobYears(j), have = cvYears();
+    var expGap = null;
+    if (need && have !== null) {
+      if (have < need.min) expGap = { need: need, have: have, short: true };
+      else expGap = { need: need, have: have, short: false };
+    } else if (need) expGap = { need: need, have: null, short: false };
+    return { score: s.score, skills: s.missing || [], words: missingWords.slice(0, 6), certs: certs, expGap: expGap };
+  }
+  function openAnalysis(id) {
+    var j = state.jobs.filter(function (x) { return x.id === id; })[0];
+    if (!j) return;
+    var a = analyzeJob(j);
+    el("an-title").textContent = (LANG === "en" ? "CV gap for: " : "تحليل سيرتك مقابل: ") + ((LANG === "en" && j.title_en) ? j.title_en : j.title);
+    var rows = [];
+    rows.push('<div class="an-row"><span>' + (LANG === "en" ? "Match" : "نسبة التطابق") + '</span><b>' + a.score + "%</b></div>");
+    if (!state.cv) rows.push('<p class="muted">' + (LANG === "en" ? "Upload your CV first (in the CV panel) to get a real gap analysis." : "ارفع سيرتك الأول من خانة «سيرتك الذاتية» عشان التحليل يبقى دقيق.") + "</p>");
+    if (a.skills.length) rows.push('<div class="an-row"><span>' + (LANG === "en" ? "Skills to add" : "مهارات ناقصة") + '</span><b>' + esc(a.skills.map(skillName).join(" · ")) + "</b></div>");
+    if (a.certs.length) rows.push('<div class="an-row"><span>' + (LANG === "en" ? "Certifications asked for" : "شهادات مطلوبة") + '</span><b>' + esc(a.certs.join(" · ")) + "</b></div>");
+    if (a.expGap && a.expGap.need) rows.push('<div class="an-row"><span>' + (LANG === "en" ? "Experience" : "الخبرة") + '</span><b>' + (a.expGap.have !== null ? a.expGap.have : "?") + " / " + a.expGap.need.min + (a.expGap.need.max !== a.expGap.need.min ? "–" + a.expGap.need.max : "+") + (LANG === "en" ? " years" : " سنة") + (a.expGap.short ? (LANG === "en" ? " (short)" : " (أقل من المطلوب)") : "") + "</b></div>");
+    if (a.words.length) rows.push('<div class="an-row"><span>' + (LANG === "en" ? "Keywords missing from your CV" : "كلمات مفتاحية ناقصة في سيرتك") + '</span><b dir="rtl">' + esc(a.words.join(" · ")) + "</b></div>");
+    rows.push('<p class="cv-hint">' + (LANG === "en" ? "Add what is true about you to your CV, then re-upload it — nothing is sent anywhere." : "ضيف في سيرتك اللي إنت فعلاً بتعرفه، وارفعها تاني — كل حاجة بتتحسب على جهازك.") + "</p>");
+    el("an-body").innerHTML = rows.join("");
+    el("analysis").hidden = false;
+    document.body.classList.add("modal-open");
   }
 
   /* ---------- job alerts (saved criteria) ---------- */
@@ -563,6 +614,7 @@
       } else if (act === "unsave") { delete state.saved[id]; saveSaved(); render(); renderSaved(); }
       else if (act === "status") { state.apps[id] = { status: parseInt(b.value, 10) || 0, ts: (state.apps[id] || {}).ts || Date.now() }; saveApps(); render(); renderTracker(); }
       else if (act === "letter") { openLetter(id); }
+      else if (act === "analyze") { openAnalysis(id); }
     });
     document.addEventListener("change", function (e) {
       var b = e.target.closest('[data-act="status"]');
@@ -572,6 +624,10 @@
       saveApps(); render(); renderTracker();
     });
     el("letter-close").addEventListener("click", closeLetter);
+    if (el("an-close")) {
+      el("an-close").addEventListener("click", function () { el("analysis").hidden = true; document.body.classList.remove("modal-open"); });
+      el("analysis").addEventListener("click", function (e) { if (e.target === this) { this.hidden = true; document.body.classList.remove("modal-open"); } });
+    }
     el("letter-copy").addEventListener("click", function () {
       var t = el("letter-text");
       t.select(); try { document.execCommand("copy"); } catch (e) {}
