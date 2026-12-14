@@ -27,14 +27,19 @@ jobs:
           print('jobs in file:', n)
           assert n >= 15, 'too few jobs, refusing to publish'
           PY
+      - name: نشر الوظائف الجديدة على تليجرام
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 telegram.py
       - name: حفظ التغييرات
         run: |
           git config user.name "wazaef-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- jobs.json; then
+          if git diff --quiet -- jobs.json posted.json; then
             echo "لا يوجد تغيير"
           else
-            git add jobs.json
+            git add jobs.json posted.json 2>/dev/null || git add jobs.json
             git commit -m "تحديث الوظائف $(date -u +%F)"
             git push
           fi
