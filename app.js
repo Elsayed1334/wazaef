@@ -120,19 +120,24 @@
   function jobText(j) { return [j.title, j.title_en, j.summary, j.type, j.level, j.city, j.country_ar, j.company, j.experience_raw].join(" "); }
   function scoreJob(j) {
     if (!state.cv) return null;
-    var jt = tokens(jobText(j)), jSkills = skillsIn(jobText(j));
-    var cvSet = {}, hit = 0;
+    var cvSet = {}, cvSkills = state.cv.skills || [];
     (state.cv.tokens || []).forEach(function (t) { cvSet[t] = 1; });
+    var jt = tokens(jobText(j)), jSkills = skillsIn(jobText(j));
+    var hit = 0;
     jt.forEach(function (t) { if (cvSet[t]) hit++; });
-    var tokenScore = jt.length ? hit / Math.min(jt.length, 35) : 0;
-    var cvSkills = state.cv.skills || [];
+    var tokenScore = jt.length ? hit / Math.min(jt.length, 30) : 0;
     var skillHit = 0;
-    jSkills.forEach(function (s) { if (cvSkills.indexOf(s) !== -1) skillHit++; });
+    jSkills.forEach(function (sk) { if (cvSkills.indexOf(sk) !== -1) skillHit++; });
     var skillScore = jSkills.length ? skillHit / jSkills.length : 0;
-    var score = jSkills.length ? Math.round(100 * (0.4 * Math.min(1, tokenScore * 1.5) + 0.6 * skillScore))
-                               : Math.round(100 * Math.min(1, tokenScore * 1.5));
-    var missing = jSkills.filter(function (s) { return cvSkills.indexOf(s) === -1; }).slice(0, 3);
-    return { score: Math.max(5, Math.min(98, score)), missing: missing };
+    var tt = tokens((j.title || "") + " " + (j.title_en || "")), th = 0;
+    tt.forEach(function (t) { if (cvSet[t]) th++; });
+    var titleScore = tt.length ? th / tt.length : 0;
+    var base = jSkills.length ? (0.45 * skillScore + 0.35 * titleScore + 0.20 * Math.min(1, tokenScore * 1.4))
+                              : (0.55 * titleScore + 0.45 * Math.min(1, tokenScore * 1.4));
+    if (!jSkills.length && titleScore > 0) base = Math.max(base, 0.45);
+    var score = Math.round(100 * base);
+    var missing = jSkills.filter(function (sk) { return cvSkills.indexOf(sk) === -1; }).slice(0, 3);
+    return { score: Math.max(10, Math.min(96, score)), missing: missing };
   }
 
   /* ---------- reading the CV file, in the browser ---------- */
@@ -328,8 +333,10 @@
 
   /* ---------- cover letter ---------- */
   var TOOL_KEYS = ["excel", "quickbooks", "qoyod", "erp", "sap", "odoo", "oracle", "power bi", "icdl"];
+  var SKILL_AR = { "excel": "Excel", "quickbooks": "QuickBooks", "qoyod": "قيود", "erp": "ERP", "sap": "SAP", "odoo": "Odoo", "oracle": "Oracle", "power bi": "Power BI", "icdl": "ICDL", "ifrs": "IFRS", "zakat": "الزكاة", "vat": "ضريبة القيمة المضافة", "tax": "الضرائب", "tax returns": "الإقرارات الضريبية", "reconciliation": "التسويات البنكية", "financial statements": "القوائم المالية", "closing": "الإقفالات الشهرية", "payable": "الذمم الدائنة", "receivable": "الذمم المدينة", "payroll": "الرواتب", "cost accounting": "محاسبة التكاليف", "audit": "المراجعة", "inventory": "المخزون", "fixed assets": "الأصول الثابتة", "cash flow": "التدفقات النقدية", "budget": "الموازنات", "socpa": "SOCPA", "gaap": "GAAP", "pos": "نقاط البيع", "e-archiving": "الأرشفة الإلكترونية", "data analysis": "تحليل البيانات", "cash management": "إدارة النقدية", "balance sheet": "الميزانية العمومية", "english": "الإنجليزية" };
+  function skillName(k) { return LANG === "en" ? k : (SKILL_AR[k] || k); }
   function cvYears() {
-    var t = (state.cv && state.cv.text) || "";
+    var t = ((state.cv && state.cv.text) || "").replace(/[\u200e\u200f\u202a-\u202e]/g, "").replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
     var m = t.match(/(\d{1,2})\s*(?:\+|سنة|سنوات|سنين|years|yrs)/i);
     if (m) { var n = parseInt(m[1], 10); if (n > 0 && n < 40) return n; }
     if (/تسع|تسعة|nine/i.test(t)) return 9;
@@ -353,7 +360,8 @@
       .replace("{city}", cityName(j) || countryName(j))
       .replace("{years}", years ? (LANG === "en" ? years : String(years).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; })) : (LANG === "en" ? "several" : "أكثر من"))
       .replace("{tools}", tools.length ? tools.join(LANG === "en" ? ", " : " و") : (LANG === "en" ? "Excel and accounting systems" : "Excel والأنظمة المحاسبية"));
-    var extra = cvSkills.length ? (LANG === "en" ? "\n\nHighlights from my CV: " + cvSkills.slice(0, 5).join(", ") + "." : "\n\nأهم ما في سيرتي: " + cvSkills.slice(0, 5).join("، ") + ".") : "";
+    if (!years) body = body.replace(LANG === "en" ? "I have several years of accounting experience:" : "عندي خبرة أكثر من سنوات في المحاسبة:", LANG === "en" ? "I have solid accounting experience:" : "عندي خبرة عملية في المحاسبة:");
+    var extra = cvSkills.length ? (LANG === "en" ? "\n\nHighlights from my CV: " + cvSkills.slice(0, 5).map(skillName).join(", ") + "." : "\n\nأهم ما في سيرتي: " + cvSkills.slice(0, 5).map(skillName).join("، ") + ".") : "";
     return T.letterHi + "\n\n" + body + extra + "\n\n" + T.letterEnd + "\n" + (name || T.noName) + "\n" + (safeUrl(j.url) ? "\n" + j.url : "");
   }
   function openLetter(id) {
