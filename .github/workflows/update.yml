@@ -2,23 +2,22 @@ name: تحديث الوظائف
 
 on:
   schedule:
-    - cron: '0 */6 * * *' # كل ٦ ساعات
+    - cron: '0 */6 * * *' # كل ٦ ساعات: ينشر أي وظائف جديدة على تليجرام
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  refresh:
+  publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: جمع الإعلانات والتأكد منها
-        run: python3 refresh.py jobs.json
-      - name: التأكد إن القايمة فيها وظائف قبل الحفظ
+      - name: التأكد إن القايمة فيها وظائف قبل النشر
         run: |
           python3 - <<'PY'
           import json
@@ -39,7 +38,7 @@ jobs:
           print('token_len:', len(t), 'has_colon:', ':' in t, 'chat_id:', c)
           PY
           python3 telegram.py
-      - name: حفظ التغييرات
+      - name: حفظ سجل المنشور
         run: |
           git config user.name "wazaef-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -47,6 +46,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير"
           else
-            git commit -m "تحديث الوظائف $(date -u +%F)"
+            git commit -m "نشر وظائف جديدة $(date -u +%F)"
             git push
           fi
