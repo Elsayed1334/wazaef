@@ -1,0 +1,40 @@
+name: تحديث الوظائف
+
+on:
+  schedule:
+    - cron: '0 2 * * *'   # 05:00 بتوقيت الرياض
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: جمع الإعلانات والتأكد منها
+        run: python3 refresh.py jobs.json
+      - name: التأكد إن القايمة فيها وظائف قبل الحفظ
+        run: |
+          python3 - <<'PY'
+          import json
+          d = json.load(open('jobs.json', encoding='utf-8'))
+          n = d.get('count', 0)
+          print('jobs in file:', n)
+          assert n >= 15, 'too few jobs, refusing to publish'
+          PY
+      - name: حفظ التغييرات
+        run: |
+          git config user.name "wazaef-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- jobs.json; then
+            echo "لا يوجد تغيير"
+          else
+            git add jobs.json
+            git commit -m "تحديث الوظائف $(date -u +%F)"
+            git push
+          fi
