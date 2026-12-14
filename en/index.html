@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101c31">
-<title>Accountant jobs in Saudi Arabia &amp; Egypt — updated every 6 hours</title>
+<title>MIHNA — Accountant jobs in Saudi Arabia &amp; Egypt</title>
 <meta name="description" content="Real, currently open accounting jobs in Saudi Arabia and Egypt, refreshed every 6 hours. Upload your CV in the browser to see a match score per job, track applications and generate a cover letter. Everything stays on your device.">
 <link rel="canonical" href="https://elsayed1334.github.io/wazaef/en/">
 <link rel="alternate" hreflang="ar" href="https://elsayed1334.github.io/wazaef/">
 <link rel="alternate" hreflang="en" href="https://elsayed1334.github.io/wazaef/en/">
 <link rel="alternate" hreflang="x-default" href="https://elsayed1334.github.io/wazaef/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Accountant jobs in Saudi Arabia &amp; Egypt">
+<meta property="og:title" content="MIHNA — Accountant jobs in Saudi Arabia &amp; Egypt">
+<meta property="og:site_name" content="MIHNA">
+<meta property="og:image" content="https://elsayed1334.github.io/wazaef/assets/mihna.png">
 <meta property="og:url" content="https://elsayed1334.github.io/wazaef/en/">
 <meta property="og:locale" content="en">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101c31'/%3E%3Ctext x='32' y='45' font-size='34' font-family='Arial' font-weight='bold' fill='%23e3c766' text-anchor='middle'%3EW%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
 <link rel="stylesheet" href="../style.css?v=2">
 </head>
 <body class="en">
@@ -22,13 +25,16 @@
 <header class="top">
   <div class="wrap top-row">
     <div class="brand">
-      <div class="logo" aria-hidden="true">W</div>
+      <img class="brand-logo" src="../mihna.png" alt="MIHNA" width="150" height="69">
       <div class="brand-txt">
-        <h1>Accountant jobs</h1>
-        <span>Saudi Arabia &amp; Egypt · refreshed every 6 hours</span>
+        <h1>MIHNA</h1>
+        <span>Your gateway to the best accounting jobs · Saudi Arabia &amp; Egypt · refreshed every 6 hours</span>
       </div>
     </div>
-    <div class="stamp" id="stamp">Loading…</div>
+    <div class="head-side">
+      <button class="btn ghost sm" id="auth-btn" type="button">Sign in with email</button>
+      <div class="stamp" id="stamp">Loading…</div>
+    </div>
   </div>
   <div class="wrap">
     <nav class="xnet" aria-label="Itqan network">
@@ -109,6 +115,8 @@
       <span class="trk-chip">Rejected <b id="trk-c3">0</b></span>
     </div>
     <div id="trk-list" class="trk-list"></div>
+    <h4 class="sub-h">Saved jobs <span class="trk-chip"><b id="sav-count">0</b></span></h4>
+    <div id="sav-list" class="trk-list"></div>
     <p class="cv-hint">The log is stored in this browser on this device only.</p>
   </section>
 
@@ -123,7 +131,7 @@
 <footer class="foot">
   <div class="wrap">
     <div class="foot-cols">
-      <div><b>Accountant jobs</b><p>A free service from the Itqan network for accountants looking for work in Saudi Arabia or Egypt.</p></div>
+      <div><b>MIHNA</b><p>Your gateway to the best accounting jobs. A free service from the Itqan network for accountants looking for work in Saudi Arabia or Egypt.</p></div>
       <div><b>Network sites</b>
         <p class="foot-links">
           <a href="https://itqan-ifrs.com/">Itqan IFRS</a>
@@ -138,6 +146,25 @@
     <p class="foot-note">Listings belong to their owners and sources; links go to the original pages. Your CV and application log stay in your browser and are never sent to a server.</p>
   </div>
 </footer>
+
+<div class="modal" id="auth" hidden>
+  <div class="modal-box auth-box">
+    <div class="modal-head"><h3 id="auth-title">Sign in with email</h3><button class="btn-mini" id="auth-close" type="button">Close</button></div>
+    <p class="cv-hint">An account keeps your CV, application log and saved jobs together. For now everything is stored on this device only (no server) and is ready to sync.</p>
+    <div class="auth-tabs">
+      <button class="chip on" id="tab-in" type="button">Sign in</button>
+      <button class="chip" id="tab-up" type="button">Create account</button>
+    </div>
+    <input id="auth-email" type="email" placeholder="Email" autocomplete="username" dir="ltr">
+    <input id="auth-pass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" dir="ltr">
+    <div class="modal-acts">
+      <button class="btn" id="auth-go" type="button">Sign in</button>
+      <button class="btn ghost" id="auth-forgot" type="button">Forgot password</button>
+      <button class="btn ghost" id="auth-out" type="button" hidden>Sign out</button>
+    </div>
+    <p class="cv-hint" id="auth-msg"></p>
+  </div>
+</div>
 
 <div class="modal" id="letter" hidden>
   <div class="modal-box">
