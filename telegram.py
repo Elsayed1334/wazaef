@@ -19,6 +19,8 @@ import urllib.request
 
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 CHAT = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+if CHAT and not CHAT.startswith("@") and not CHAT.lstrip("-").isdigit():
+    CHAT = "@" + CHAT.lstrip("@")
 MAX_PER_RUN = int(os.environ.get("TELEGRAM_MAX_PER_RUN", "12"))
 
 
