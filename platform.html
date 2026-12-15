@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101c31">
+<title>المنصة — مهنة MIHNA | ملفك المهني ووظائف ينشرها الناس</title>
+<meta name="description" content="على منصة مهنة: اعمل ملفك المهني أو سيرتك الذاتية، انشر وظيفة في دقيقة، وشوف الوظائف اللي ناشرها شركات وزوار — بحث وتصفية، ودخول بالإيميل أو كضيف.">
+<meta name="keywords" content="وظائف محاسبين, انشر وظيفة, ملف مهني, سيرة ذاتية, مهنة, MIHNA">
+<link rel="canonical" href="https://elsayed1334.github.io/wazaef/platform.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="مهنة — MIHNA">
+<meta property="og:title" content="منصة مهنة — ملفك المهني ووظائف ينشرها الناس">
+<meta property="og:description" content="اعمل ملفك، انشر وظيفة، وشوف وظائف الشركات والزوار — دخول بالإيميل أو كضيف.">
+<meta property="og:url" content="https://elsayed1334.github.io/wazaef/platform.html">
+<meta property="og:locale" content="ar_SA">
+<link rel="icon" href="data:," id="favicon">
+<link rel="stylesheet" href="platform.css?v=1">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="index.html">
+      <span class="logo" aria-hidden="true">م</span>
+      <span class="brand-txt">
+        <h1>مهنة</h1>
+        <span>المنصة — ملفك المهني ووظائف ينشرها الناس</span>
+      </span>
+    </a>
+    <div class="head-side">
+      <span class="who" id="who" hidden></span>
+      <button class="btn gold" id="authBtn" type="button">دخول بالإيميل</button>
+      <button class="btn" id="outBtn" type="button" hidden>خروج</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <nav class="xnet" aria-label="مواقع شبكة إتقان">
+      <b>شبكة إتقان</b>
+      <a href="index.html">وظائف متجمّعة</a>
+      <a href="platform.html" class="cur" aria-current="page">المنصة</a>
+      <a href="interview/">مقابلات</a>
+      <a href="salary/">رواتب</a>
+      <a href="match.html">سيرتك مقابل السوق</a>
+      <a href="https://t.me/MIHNA870" target="_blank" rel="noopener">قناة تلجرام</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <h2>ملفك المهني ووظائف ينشرها الناس — في مكان واحد</h2>
+    <p>الباحث عن عمل أو الموظف يعمل ملفه هنا (اسم، تخصص، خبرة، مؤهل، مدينة، تواصل، لينك السيرة)، وأي حد أو شركة ينشر وظيفة من الموقع على طول. كل حاجة بتظهر للناس، والبحث والتصفية على الوظائف والملفات.</p>
+    <div class="stats">
+      <div class="stat"><b id="stJobs">—</b><span>وظيفة منشورة</span></div>
+      <div class="stat"><b id="stTalent">—</b><span>ملف مهني متاح</span></div>
+      <div class="stat"><b id="stCities">—</b><span>مدينة</span></div>
+      <div class="stat"><b id="stToday">—</b><span>اتنشرت آخر ٢٤ ساعة</span></div>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="أقسام المنصة">
+    <button class="tab on" id="tab-jobs" data-tab="jobs" role="tab" aria-selected="true" type="button">الوظائف المنشورة</button>
+    <button class="tab" id="tab-post" data-tab="post" role="tab" aria-selected="false" type="button">انشر وظيفة</button>
+    <button class="tab" id="tab-profile" data-tab="profile" role="tab" aria-selected="false" type="button">ملفي / سيرتي</button>
+    <button class="tab" id="tab-talent" data-tab="talent" role="tab" aria-selected="false" type="button">الملفات المتاحة</button>
+  </div>
+
+  <!-- ============ JOBS ============ -->
+  <section class="panel" id="panel-jobs" role="tabpanel" aria-labelledby="tab-jobs">
+    <div class="filters">
+      <div class="search-row">
+        <input id="q" type="search" inputmode="search" placeholder="دوّر بالمسمى أو الشركة أو الكلمة المفتاحية…" aria-label="بحث في الوظائف">
+        <button class="go" id="qGo" type="button">دوّر</button>
+      </div>
+      <div class="selects">
+        <label class="field">المدينة<select id="fCity"><option value="">كل المدن</option></select></label>
+        <label class="field">نوع الدوام<select id="fType">
+          <option value="">الكل</option>
+          <option value="دوام كامل">دوام كامل</option>
+          <option value="دوام جزئي">دوام جزئي</option>
+          <option value="عن بُعد">عن بُعد</option>
+          <option value="تدريب">تدريب</option>
+          <option value="مؤقت / موسمي">مؤقت / موسمي</option>
+        </select></label>
+        <label class="field">المستوى<select id="fLevel">
+          <option value="">الكل</option>
+          <option value="مبتدئ">مبتدئ</option>
+          <option value="متوسط">متوسط</option>
+          <option value="خبير">خبير</option>
+          <option value="إدارة">إدارة</option>
+        </select></label>
+        <label class="field">الترتيب<select id="fSort">
+          <option value="new">الأحدث الأول</option>
+          <option value="old">الأقدم الأول</option>
+        </select></label>
+      </div>
+    </div>
+    <div id="jobsCount" class="meta" style="margin:0 0 10px"></div>
+    <div class="list" id="jobsList"></div>
+    <div class="more" id="jobsMore" hidden><button class="btn ghost" id="loadMore" type="button">شوف وظائف أكتر</button></div>
+    <p class="meta" style="margin-top:14px">الوظائف دي منشورة من الشركات والزوار على المنصة. عايز القايمة المتجمّعة اللي بتتحدّث يوميًا من مصادر الإعلانات؟ <a href="index.html">شوفها هنا</a>.</p>
+  </section>
+
+  <!-- ============ POST ============ -->
+  <section class="panel" id="panel-post" role="tabpanel" aria-labelledby="tab-post" hidden>
+    <form class="form" id="postForm" novalidate>
+      <h3>انشر وظيفة</h3>
+      <p class="hint">اكتب بيانات الوظيفة، وهتظهر لكل زوار المنصة على طول. الحقول اللي عليها * مطلوبة.</p>
+      <div class="grid2">
+        <label class="req">المسمى الوظيفي<input id="jTitle" maxlength="120" placeholder="مثال: محاسب عام" autocomplete="off"></label>
+        <label class="req">الشركة / جهة العمل<input id="jCompany" maxlength="90" placeholder="اسم الشركة" autocomplete="organization"></label>
+        <label class="req">المدينة<input id="jCity" maxlength="60" placeholder="الرياض / القاهرة…" list="cityList" autocomplete="address-level2"></label>
+        <label>الدولة<select id="jCountry">
+          <option value="السعودية">السعودية</option>
+          <option value="مصر">مصر</option>
+          <option value="الإمارات">الإمارات</option>
+          <option value="قطر">قطر</option>
+          <option value="الكويت">الكويت</option>
+          <option value="البحرين">البحرين</option>
+          <option value="عمان">عمان</option>
+          <option value="الأردن">الأردن</option>
+          <option value="أخرى">أخرى</option>
+        </select></label>
+        <label>نوع الدوام<select id="jType">
+          <option>دوام كامل</option>
+          <option>دوام جزئي</option>
+          <option>عن بُعد</option>
+          <option>تدريب</option>
+          <option>مؤقت / موسمي</option>
+        </select></label>
+        <label>المستوى<select id="jLevel">
+          <option value="">مش محدد</option>
+          <option>مبتدئ</option>
+          <option>متوسط</option>
+          <option>خبير</option>
+          <option>إدارة</option>
+        </select></label>
+        <label>الراتب (اختياري)<input id="jSalary" maxlength="60" placeholder="مثال: 8,000–10,000 ريال"></label>
+        <label class="req">للتواصل (إيميل أو لينك تقديم)<input id="jContact" maxlength="160" placeholder="jobs@company.com أو لينك الإعلان" autocomplete="email"></label>
+      </div>
+      <label class="req" style="margin-top:10px">تفاصيل الوظيفة<textarea id="jDesc" maxlength="4000" placeholder="المهام، المهام المطلوبة، سنوات الخبرة، الشهادات…"></textarea></label>
+      <div class="row">
+        <button class="go" id="postGo" type="submit">انشر الوظيفة</button>
+        <span class="note">النشر متاح كضيف من غير تسجيل، أو بحساب إيميل عشان تعدّل الوظيفة بعدين.</span>
+      </div>
+      <div class="msg" id="postMsg" role="status"></div>
+    </form>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section class="panel" id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
+    <form class="form" id="profileForm" novalidate>
+      <h3>ملفي / سيرتي الذاتية</h3>
+      <p class="hint">املأ بياناتك مرة واحدة، وتظهر للشركات اللي بتدوّر على محاسبين. تقدر تختار تظهر ولا لأ في أي وقت.</p>
+      <div class="grid2">
+        <label class="req">الاسم<input id="pName" maxlength="70" placeholder="اسمك الكامل" autocomplete="name"></label>
+        <label class="req">التخصص / المسمى<input id="pHead" maxlength="90" placeholder="محاسب عام / محاسب تكاليف / مراجع…" autocomplete="organization-title"></label>
+        <label class="req">سنوات الخبرة<input id="pYears" type="number" min="0" max="50" step="1" inputmode="numeric" placeholder="3"></label>
+        <label>المؤهل<input id="pQual" maxlength="90" placeholder="بكالوريوس تجارة — محاسبة"></label>
+        <label class="req">المدينة<input id="pCity" maxlength="60" placeholder="الرياض" list="cityList" autocomplete="address-level2"></label>
+        <label>الدولة<select id="pCountry">
+          <option value="السعودية">السعودية</option>
+          <option value="مصر">مصر</option>
+          <option value="الإمارات">الإمارات</option>
+          <option value="قطر">قطر</option>
+          <option value="الكويت">الكويت</option>
+          <option value="البحرين">البحرين</option>
+          <option value="عمان">عمان</option>
+          <option value="الأردن">الأردن</option>
+          <option value="أخرى">أخرى</option>
+        </select></label>
+        <label class="req">الجوال / واتساب<input id="pPhone" maxlength="30" inputmode="tel" placeholder="+9665…" autocomplete="tel"></label>
+        <label>الإيميل<input id="pEmail" maxlength="90" inputmode="email" placeholder="you@mail.com" autocomplete="email"></label>
+        <label>لينك السيرة الذاتية (PDF / Drive)<input id="pCv" maxlength="300" inputmode="url" placeholder="https://drive.google.com/…"></label>
+        <label>الشهادات (اختياري)<input id="pCerts" maxlength="160" placeholder="SOCPA، ACCA، DipIFR…"></label>
+      </div>
+      <label style="margin-top:10px">نبذة عنك<textarea id="pAbout" maxlength="1200" placeholder="خبرتك، برامج بتستخدمها، أهم إنجازاتك…"></textarea></label>
+      <label class="check"><input type="checkbox" id="pVisible" checked> أظهر ملفي للشركات على المنصة</label>
+      <div class="row">
+        <button class="go" id="profileGo" type="submit">احفظ ملفي</button>
+        <button class="btn ghost" id="profileShare" type="button" hidden>انسخ لينك ملفي</button>
+        <span class="note" id="profileState">مفيش ملف محفوظ لسه.</span>
+      </div>
+      <div class="msg" id="profileMsg" role="status"></div>
+    </form>
+  </section>
+
+  <!-- ============ TALENT ============ -->
+  <section class="panel" id="panel-talent" role="tabpanel" aria-labelledby="tab-talent" hidden>
+    <div class="filters">
+      <div class="search-row">
+        <input id="pq" type="search" inputmode="search" placeholder="دوّر بالاسم أو التخصص أو المؤهل…" aria-label="بحث في الملفات">
+      </div>
+      <div class="selects">
+        <label class="field">المدينة<select id="pfCity"><option value="">كل المدن</option></select></label>
+        <label class="field">سنوات الخبرة<select id="pfYears">
+          <option value="">الكل</option>
+          <option value="0-1">أقل من سنتين</option>
+          <option value="2-4">٢ – ٤ سنين</option>
+          <option value="5-9">٥ – ٩ سنين</option>
+          <option value="10-99">١٠ سنين أو أكتر</option>
+        </select></label>
+      </div>
+    </div>
+    <div id="talentCount" class="meta" style="margin:0 0 10px"></div>
+    <div class="list" id="talentList"></div>
+  </section>
+
+</main>
+
+<datalist id="cityList">
+  <option value="الرياض"></option><option value="جدة"></option><option value="الدمام"></option>
+  <option value="الخبر"></option><option value="مكة"></option><option value="المدينة"></option>
+  <option value="حائل"></option><option value="بريدة"></option><option value="القصيم"></option>
+  <option value="أبها"></option><option value="تبوك"></option><option value="الطائف"></option>
+  <option value="القاهرة"></option><option value="الجيزة"></option><option value="الإسكندرية"></option>
+  <option value="المنصورة"></option><option value="طنطا"></option><option value="أسيوط"></option>
+  <option value="دبي"></option><option value="أبوظبي"></option><option value="الدوحة"></option>
+  <option value="الكويت"></option><option value="المنامة"></option><option value="مسقط"></option>
+  <option value="عمّان"></option>
+</datalist>
+
+<footer class="foot">
+  <div class="wrap">
+    <b>مهنة — MIHNA</b>
+    <p>منصة عربية للوظائف: الشركات والزوار ينشرون، والباحثون عن عمل يعملون ملفاتهم. القايمة المتجمّعة اليومية موجودة على <a href="index.html" style="color:#e3c766">الصفحة الرئيسية</a>.</p>
+    <div class="foot-links">
+      <a href="index.html">الوظائف المتجمّعة</a>
+      <a href="https://t.me/MIHNA870" target="_blank" rel="noopener">قناة تلجرام</a>
+      <a href="match.html">سيرتك مقابل السوق</a>
+      <a href="interview/">أسئلة المقابلات</a>
+      <a href="salary/">الرواتب</a>
+    </div>
+    <div class="foot-note">خدمة مجانية من شبكة إتقان. بياناتك بتتحفظ عشان تظهر للشركات لو انت اختارت كده — تقدر تخفيها أو تمسحها في أي وقت من تبويب «ملفي».</div>
+  </div>
+</footer>
+
+<!-- auth modal -->
+<div class="modal" id="authModal" hidden>
+  <div class="modal-box auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-head">
+      <h3 id="authTitle">دخول بالإيميل</h3>
+      <button class="x-btn" id="authClose" type="button" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="auth-tabs">
+      <button class="btn ghost sm" id="tabIn" type="button">دخول</button>
+      <button class="btn ghost sm" id="tabUp" type="button">حساب جديد</button>
+    </div>
+    <input id="authEmail" type="email" inputmode="email" placeholder="بريدك الإلكتروني" autocomplete="email">
+    <input id="authPass" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="current-password">
+    <div class="row" style="display:flex;gap:8px;margin-top:8px">
+      <button class="go" id="authGo" type="button" style="flex:1;justify-content:center">دخول</button>
+    </div>
+    <div class="msg" id="authMsg" role="status"></div>
+    <div class="divider">أو</div>
+    <button class="btn ghost" id="guestGo" type="button" style="width:100%;justify-content:center">متابعة كضيف (من غير تسجيل)</button>
+    <p class="note" style="font-size:12.5px;color:#5b6b86;margin:10px 0 0">الضيف يقدر ينشر وظيفة ويعمل ملف على طول. الحساب بالإيميل بيخلّي الملف والمنشورات معاك على أي جهاز، وتقدر تعدّلها بعدين.</p>
+  </div>
+</div>
+
+<!-- profile view modal -->
+<div class="modal" id="viewModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+    <div class="modal-head">
+      <h3 id="viewTitle">ملف مهني</h3>
+      <button class="x-btn" id="viewClose" type="button" aria-label="إغلاق">✕</button>
+    </div>
+    <div id="viewBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="platform.js?v=1"></script>
+</body>
+</html>
