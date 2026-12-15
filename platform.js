@@ -344,6 +344,7 @@
       if (!r || !r.ok) throw new Error((r && r.error) || 'api');
       state.myProfile = v;
       el('profileShare').hidden = false;
+      el('profileDelete').hidden = false;
       el('profileState').textContent = 'اتحفظ ✓ — آخر تحديث: ' + fmtWhen(Date.now());
       showMsg('profileMsg', v.visible ? 'الملف اتحفظ وظاهر للشركات ✓' : 'الملف اتحفظ (مخفي عن الشركات) ✓', true);
       toast('ملفك اتحفظ');
