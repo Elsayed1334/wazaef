@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://elsayed1334.github.io/wazaef/platform.html">
 <meta property="og:locale" content="ar_SA">
 <link rel="icon" href="data:," id="favicon">
-<link rel="stylesheet" href="platform.css?v=2">
+<link rel="stylesheet" href="platform.css?v=3">
 </head>
 <body>
 
@@ -177,10 +177,22 @@
         <label>الشهادات (اختياري)<input id="pCerts" maxlength="160" placeholder="SOCPA، ACCA، DipIFR…"></label>
       </div>
       <label style="margin-top:10px">نبذة عنك<textarea id="pAbout" maxlength="1200" placeholder="خبرتك، برامج بتستخدمها، أهم إنجازاتك…"></textarea></label>
+      <div class="privacy">
+        <b>إيه اللي هيظهر للناس؟</b>
+        <div id="privacyShow" class="pv-line">الاسم، التخصص، سنوات الخبرة، المؤهل، المدينة، الشهادات، والنبذة.</div>
+        <b>إيه اللي مش هيظهر؟</b>
+        <div id="privacyHide" class="pv-line">رقم الجوال والإيميل ولينك السيرة — مش بيظهروا في الصفحة ولا في البيانات العامة. اللي عايز يوصلك بيبعت طلب تواصل.</div>
+      </div>
       <label class="check"><input type="checkbox" id="pVisible" checked> أظهر ملفي للشركات على المنصة</label>
+      <div class="switches">
+        <label class="check"><input type="checkbox" id="pShowPhone"> اسمح بعرض رقم الجوال لمن يطلب التواصل</label>
+        <label class="check"><input type="checkbox" id="pShowEmail"> اسمح بعرض الإيميل لمن يطلب التواصل</label>
+        <label class="check"><input type="checkbox" id="pShowCv"> اسمح بعرض لينك السيرة لمن يطلب التواصل</label>
+      </div>
       <div class="row">
         <button class="go" id="profileGo" type="submit">احفظ ملفي</button>
         <button class="btn ghost" id="profileShare" type="button" hidden>انسخ لينك ملفي</button>
+        <button class="btn ghost" id="profileDelete" type="button" hidden>احذف ملفي</button>
         <span class="note" id="profileState">مفيش ملف محفوظ لسه.</span>
       </div>
       <div class="msg" id="profileMsg" role="status"></div>
@@ -273,6 +285,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="platform.js?v=2"></script>
+<script src="platform.js?v=3"></script>
 </body>
 </html>
