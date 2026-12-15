@@ -267,7 +267,10 @@
       switchTab('jobs');
     }).catch(function (e) {
       btn.disabled = false; btn.textContent = 'انشر الوظيفة';
-      showMsg('postMsg', (e && e.message === 'rate') ? 'نشرت كتير في وقت قصير — استنى شوية.' : 'النشر ماقدروش يكمّل — جرّب تاني بعد شوية.');
+      var code = e && e.message;
+      showMsg('postMsg', code === 'rate' ? 'نشرت كتير في وقت قصير — استنى شوية.'
+        : code === 'dupe' ? 'الوظيفة دي منشورة بالفعل بنفس النص — متكررهاش.'
+        : 'النشر ماقدروش يكمّل — جرّب تاني بعد شوية.');
     });
   }
 
@@ -281,6 +284,7 @@
       state.myProfile = mine;
       fillProfileForm(mine);
       el('profileShare').hidden = !mine;
+      el('profileDelete').hidden = !mine;
       el('profileState').textContent = mine ? 'آخر تحديث: ' + fmtWhen(mine.ts) : 'مفيش ملف محفوظ لسه.';
     }).catch(function () {});
   }
@@ -299,6 +303,10 @@
     el('pCerts').value = p.certs || '';
     el('pAbout').value = p.about || '';
     el('pVisible').checked = p.visible !== false;
+    el('pShowPhone').checked = p.showPhone === true;
+    el('pShowEmail').checked = p.showEmail === true;
+    el('pShowCv').checked = p.showCv === true;
+    updatePrivacyLine();
   }
   function doProfile(e) {
     e.preventDefault();
@@ -324,6 +332,9 @@
     if (v.phone.replace(/\D/g, '').length < 8) return showMsg('profileMsg', 'اكتب رقم جوال صح.');
     if (v.email && !isEmail(v.email)) return showMsg('profileMsg', 'الإيميل مش صح.');
     if (v.cv && !isUrl(v.cv)) return showMsg('profileMsg', 'لينك السيرة لازم يبدأ بـ http أو https.');
+    v.showPhone = !!el('pShowPhone').checked;
+    v.showEmail = !!el('pShowEmail').checked;
+    v.showCv = !!el('pShowCv').checked;
     if (!state.user) { state.pendingAction = 'profile'; openAuth('in'); return; }
     var btn = el('profileGo'); btn.disabled = true; btn.textContent = 'بنحفظ…';
     v.uid = uidFor(state.user);
@@ -375,7 +386,6 @@
       return;
     }
     list.innerHTML = ps.map(function (p) {
-      var c = linkFor(p.phone), m = p.email && isEmail(p.email) ? { href: 'mailto:' + p.email, text: p.email } : null;
       return '<article class="pcard">'
         + '<p class="pname">' + esc(p.name || '') + '</p>'
         + '<p class="phead">' + esc(p.headline || '') + '</p>'
@@ -386,11 +396,12 @@
         + '</div>'
         + (p.qual ? '<div class="meta">' + esc(p.qual) + '</div>' : '')
         + (p.about ? '<p class="sum">' + esc(String(p.about).slice(0, 220)) + '</p>' : '')
-        + '<div class="contact">'
-        +   (c ? '<a href="' + esc(c.href) + '" target="_blank" rel="noopener">' + esc(c.text) + '</a>' : '')
-        +   (m ? '<a href="' + esc(m.href) + '">' + esc(m.text) + '</a>' : '')
-        +   (p.cv ? '<a href="' + esc(p.cv) + '" target="_blank" rel="noopener">السيرة الذاتية (PDF)</a>' : '')
+        + '<div class="contact-reveal">'
+        +   (p.phoneMasked ? '<span class="masked" dir="ltr">' + esc(p.phoneMasked) + '</span>' : '')
+        +   '<button class="btn-mini" data-contact="' + esc(p.uid) + '" type="button">تواصل</button>'
+        +   '<button class="btn-mini danger" data-preport="' + esc(p.uid) + '" type="button">بلّغ</button>'
         + '</div>'
+        + '<div class="contact" id="ct-' + esc(p.uid) + '"></div>'
         + '</article>';
     }).join('');
     fillCitySelect('pfCity', state.profiles.map(function (p) { return p.city; }), state.pCity);
@@ -399,7 +410,6 @@
   function profileModal(uid) {
     var p = state.profiles.filter(function (x) { return x.uid === uid; })[0];
     if (!p) { toast('الملف مش متاح'); return; }
-    var c = linkFor(p.phone), m = p.email && isEmail(p.email) ? { href: 'mailto:' + p.email, text: p.email } : null;
     el('viewTitle').textContent = p.name || 'ملف مهني';
     el('viewBody').innerHTML = '<div class="pcard" style="border:0;padding:0">'
       + '<p class="phead">' + esc(p.headline || '') + '</p>'
@@ -409,10 +419,11 @@
       + (p.certs ? '<span class="badge">' + esc(p.certs) + '</span>' : '') + '</div>'
       + (p.qual ? '<div class="meta">' + esc(p.qual) + '</div>' : '')
       + (p.about ? '<p class="sum" style="margin-top:8px">' + esc(p.about) + '</p>' : '')
-      + '<div class="contact">'
-      + (c ? '<a href="' + esc(c.href) + '" target="_blank" rel="noopener">' + esc(c.text) + '</a>' : '')
-      + (m ? '<a href="' + esc(m.href) + '">' + esc(m.text) + '</a>' : '')
-      + (p.cv ? '<a href="' + esc(p.cv) + '" target="_blank" rel="noopener">السيرة الذاتية</a>' : '')
+      + '<div class="contact-reveal">'
+      + (p.phoneMasked ? '<span class="masked" dir="ltr">' + esc(p.phoneMasked) + '</span>' : '')
+      + '<button class="btn-mini" data-contact="' + esc(p.uid) + '" type="button">تواصل</button>'
+      + '</div>'
+      + '<div class="contact" id="ct-' + esc(p.uid) + '"></div>'
       + '</div></div>';
     el('viewModal').hidden = false;
   }
@@ -449,6 +460,54 @@
     if (tab === 'profile' && state.user && !state.myProfile) loadMyProfile();
     try { history.replaceState(null, '', location.pathname + (tab === 'jobs' ? '' : '#' + tab)); } catch (e) {}
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updatePrivacyLine() {
+    var show = ['الاسم، التخصص، سنوات الخبرة، المؤهل، المدينة، الشهادات، والنبذة'];
+    var hide = [];
+    if (el('pShowPhone').checked) show.push('رقم الجوال (لمن يطلب التواصل)'); else hide.push('رقم الجوال');
+    if (el('pShowEmail').checked) show.push('الإيميل (لمن يطلب التواصل)'); else hide.push('الإيميل');
+    if (el('pShowCv').checked) show.push('لينك السيرة (لمن يطلب التواصل)'); else hide.push('لينك السيرة');
+    if (el('privacyShow')) el('privacyShow').textContent = show.join(' · ') + '.';
+    if (el('privacyHide')) el('privacyHide').textContent = hide.length ? (hide.join(' · ') + ' — مش بيظهروا في الصفحة ولا في البيانات العامة.') : 'مفيش حقل مخفي — كل بياناتك هتظهر لمن يطلب التواصل.';
+  }
+
+  function revealContact(uid, boxId) {
+    var box = el(boxId);
+    if (!box) return;
+    box.textContent = 'بنحمّل…';
+    apiPost({ action: 'contact', uid: uid }).then(function (r) {
+      if (!r || !r.ok) { box.textContent = 'صاحب الملف قافل التواصل المباشر.'; return; }
+      var out = [];
+      if (r.phone) out.push('<a href="https://wa.me/' + esc(String(r.phone).replace(/[^\d]/g, '')) + '" target="_blank" rel="noopener">' + esc(r.phone) + '</a>');
+      if (r.email) out.push('<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>');
+      if (r.cv) out.push('<a href="' + esc(r.cv) + '" target="_blank" rel="noopener">السيرة الذاتية</a>');
+      box.innerHTML = out.length ? out.join(' · ') : 'صاحب الملف قافل التواصل المباشر — تقدر تبلغ عن الملف أو تدوّر على حد تاني.';
+    }).catch(function () { box.textContent = 'مش قادرين نجيب بيانات التواصل دلوقتي.'; });
+  }
+
+  function reportProfile(uid) {
+    if (!confirm('تبلّغ إن الملف ده مش حقيقي أو مخالف؟')) return;
+    apiPost({ action: 'report', kind: 'profile', targetId: uid, uid: uidFor(state.user), reason: 'بلاغ من المنصة' }).then(function (r) {
+      if (!r || !r.ok) throw new Error('api');
+      toast('شكرًا — البلاغ وصل، والملف بيتخفي لو تكرر');
+      loadProfiles();
+    }).catch(function () { toast('البلاغ ماقدروش يتبعت — جرّب تاني'); });
+  }
+
+  function deleteMyProfile() {
+    if (!state.user) return;
+    if (!confirm('تحذف ملفك نهائيًا من المنصة؟')) return;
+    apiPost({ action: 'deleteProfile', uid: uidFor(state.user) }).then(function (r) {
+      if (!r || !r.ok) throw new Error('api');
+      state.myProfile = null;
+      fillProfileForm(null);
+      el('profileShare').hidden = true;
+      el('profileDelete').hidden = true;
+      el('profileState').textContent = 'مفيش ملف محفوظ لسه.';
+      toast('ملفك اتمسح');
+      loadProfiles();
+    }).catch(function () { toast('الحذف ماقدروش يكمّل'); });
   }
 
   function render() { renderJobs(); renderTalent(); }
@@ -506,7 +565,7 @@
         var key = 'mihna.reported.' + j.id;
         if (localStorage.getItem(key)) { toast('إنت بلّغت عن الوظيفة دي قبل كده'); return; }
         if (!confirm('تبلّغ إن الوظيفة دي مش حقيقية أو مخالفة؟')) return;
-        apiPost({ action: 'report', jobId: j.id, uid: uidFor(state.user), reason: 'بلاغ من المنصة' }).then(function (r) {
+        apiPost({ action: 'report', kind: 'job', targetId: j.id, uid: uidFor(state.user), reason: 'بلاغ من المنصة' }).then(function (r) {
           if (!r || !r.ok) throw new Error('api');
           localStorage.setItem(key, '1');
           toast('شكرًا — البلاغ وصل، والوظيفة بتتشال لو تكرر');
@@ -521,10 +580,15 @@
     });
 
     el('talentList').addEventListener('click', function (e) {
-      var a = e.target.closest('a'); if (a) return;
-      var card = e.target.closest('.pcard'); if (!card) return;
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.contact) { revealContact(b.dataset.contact, 'ct-' + b.dataset.contact); return; }
+      if (b.dataset.preport) { reportProfile(b.dataset.preport); return; }
     });
 
+    ['pShowPhone', 'pShowEmail', 'pShowCv'].forEach(function (id) {
+      var n = el(id); if (n) n.addEventListener('change', updatePrivacyLine);
+    });
+    el('profileDelete').addEventListener('click', deleteMyProfile);
     el('profileShare').addEventListener('click', function () {
       if (!state.user) return;
       var u = location.origin + location.pathname + '?p=' + state.user.uid;
