@@ -6,8 +6,8 @@
  */
 var SHEET_ID = '1w5LJFk-xOxXor-qWxcBj14wSaI7RgTSjtHVSZpQYzxc';
 var HDR = {
-  jobs: ['id', 'ts', 'title', 'company', 'city', 'country', 'type', 'level', 'salary', 'contact', 'desc', 'ownerUid', 'guest', 'reports', 'status'],
-  profiles: ['uid', 'ts', 'name', 'headline', 'years', 'qual', 'city', 'country', 'phone', 'email', 'cv', 'certs', 'about', 'visible', 'showPhone', 'showEmail', 'showCv', 'reports'],
+  jobs: ['id', 'ts', 'title', 'company', 'city', 'country', 'type', 'level', 'salary', 'contact', 'desc', 'ownerUid', 'guest', 'reports', 'status', 'tokenHash'],
+  profiles: ['uid', 'ts', 'name', 'headline', 'years', 'qual', 'city', 'country', 'phone', 'email', 'cv', 'certs', 'about', 'visible', 'showPhone', 'showEmail', 'showCv', 'reports', 'tokenHash'],
   reports: ['ts', 'kind', 'targetId', 'uid', 'reason']
 };
 
@@ -49,6 +49,15 @@ function txt_(v, max) {
 function num_(v) { var n = Number(v); return isFinite(n) ? n : 0; }
 function bool_(v) { return v === true || v === 'true' || v === 'TRUE' || v === '1'; }
 function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+function hash_(token) {
+  var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token), Utilities.Charset.UTF_8);
+  var out = '';
+  for (var i = 0; i < raw.length; i++) {
+    var b = (raw[i] < 0 ? raw[i] + 256 : raw[i]).toString(16);
+    out += (b.length === 1 ? '0' : '') + b;
+  }
+  return out;
+}
 function newId_() { return 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
 function maskPhone_(p) {
@@ -136,11 +145,13 @@ function postJob_(body) {
   });
   if (dupe) return json_({ ok: false, error: 'dupe' });
 
+  var token = txt_(j.token, 200);
+  if (token.length < 16) return json_({ ok: false, error: 'token' });
   var id = newId_();
   var sj = sheet_('jobs');
   sj.appendRow([id, Date.now(), title, company, city, txt_(j.country, 40) || 'السعودية',
     txt_(j.type, 40), txt_(j.level, 40), txt_(j.salary, 60), contact, desc,
-    ownerUid, bool_(j.guest) ? 'TRUE' : 'FALSE', 0, 'open']);
+    ownerUid, bool_(j.guest) ? 'TRUE' : 'FALSE', 0, 'open', hash_(token)]);
   // keep the contact column as text (phone numbers keep their leading zero)
   var lr = sj.getLastRow();
   sj.getRange(lr, 10).setNumberFormat('@').setValue(contact);
@@ -160,15 +171,20 @@ function saveProfile_(body) {
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json_({ ok: false, error: 'email' });
   if (cv && !/^https?:\/\//i.test(cv)) return json_({ ok: false, error: 'cv' });
 
+  var token = txt_(p.token, 200);
+  if (token.length < 16) return json_({ ok: false, error: 'token' });
+  var th = hash_(token);
+
   var row = [uid, Date.now(), name, headline, years, txt_(p.qual, 90), city,
     txt_(p.country, 40) || 'السعودية', phone, email, cv, txt_(p.certs, 160),
     txt_(p.about, 1200), bool_(p.visible) ? 'TRUE' : 'FALSE',
     bool_(p.showPhone) ? 'TRUE' : 'FALSE', bool_(p.showEmail) ? 'TRUE' : 'FALSE',
-    bool_(p.showCv) ? 'TRUE' : 'FALSE', 0];
+    bool_(p.showCv) ? 'TRUE' : 'FALSE', 0, th];
 
   var sh = sheet_('profiles');
   var all = rows_('profiles'), found = null;
   for (var i = 0; i < all.length; i++) if (txt_(all[i].uid) === uid) { found = all[i]; break; }
+  if (found && txt_(found.tokenHash) && txt_(found.tokenHash) !== th) return json_({ ok: false, error: 'auth' });
   if (found) {
     sh.getRange(found._row, 9).setNumberFormat('@');
     sh.getRange(found._row, 1, 1, row.length).setValues([row]);
@@ -182,22 +198,28 @@ function saveProfile_(body) {
 }
 
 function deleteProfile_(body) {
-  var uid = txt_(body.uid, 80);
+  var uid = txt_(body.uid, 80), token = txt_(body.token, 200);
   if (!uid) return json_({ ok: false, error: 'uid' });
+  if (token.length < 16) return json_({ ok: false, error: 'token' });
   var sh = sheet_('profiles'), all = rows_('profiles');
   for (var i = 0; i < all.length; i++) {
-    if (txt_(all[i].uid) === uid) { sh.deleteRow(all[i]._row); return json_({ ok: true }); }
+    if (txt_(all[i].uid) === uid) {
+      if (txt_(all[i].tokenHash) && txt_(all[i].tokenHash) !== hash_(token)) return json_({ ok: false, error: 'auth' });
+      sh.deleteRow(all[i]._row);
+      return json_({ ok: true });
+    }
   }
   return json_({ ok: false, error: 'not found' });
 }
 
 function hideJob_(body) {
-  var jobId = txt_(body.id, 60), ownerUid = txt_(body.ownerUid, 80);
-  if (!jobId || !ownerUid) return json_({ ok: false, error: 'fields' });
+  var jobId = txt_(body.id, 60), token = txt_(body.token, 200);
+  if (!jobId) return json_({ ok: false, error: 'fields' });
+  if (token.length < 16) return json_({ ok: false, error: 'token' });
   var sh = sheet_('jobs'), all = rows_('jobs');
   for (var i = 0; i < all.length; i++) {
     if (txt_(all[i].id) === jobId) {
-      if (txt_(all[i].ownerUid) !== ownerUid) return json_({ ok: false, error: 'owner' });
+      if (txt_(all[i].tokenHash) && txt_(all[i].tokenHash) !== hash_(token)) return json_({ ok: false, error: 'auth' });
       sh.getRange(all[i]._row, HDR.jobs.indexOf('status') + 1).setValue('hidden');
       return json_({ ok: true });
     }
@@ -209,7 +231,14 @@ function report_(body) {
   var kind = txt_(body.kind, 20) === 'profile' ? 'profile' : 'job';
   var target = txt_(body.targetId, 80);
   if (!target) return json_({ ok: false, error: 'targetId' });
-  sheet_('reports').appendRow([Date.now(), kind, target, txt_(body.uid, 80), txt_(body.reason, 300)]);
+  var reporter = txt_(body.uid, 80);
+  if (reporter) {
+    var seen = rows_('reports').some(function (r) {
+      return txt_(r.targetId) === target && txt_(r.uid) === reporter;
+    });
+    if (seen) return json_({ ok: true, duplicate: true });
+  }
+  sheet_('reports').appendRow([Date.now(), kind, target, reporter, txt_(body.reason, 300)]);
   if (kind === 'job') {
     var sj = sheet_('jobs'), aj = rows_('jobs');
     for (var i = 0; i < aj.length; i++) {
