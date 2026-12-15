@@ -525,9 +525,20 @@
     }).catch(function () { toast('البلاغ ماقدروش يتبعت — جرّب تاني'); });
   }
 
+  function arm(el2, label) {
+    if (el2.dataset.armed === '1') return true;
+    el2.dataset.armed = '1';
+    var was = el2.textContent;
+    el2.textContent = label;
+    setTimeout(function () {
+      if (el2.dataset.armed === '1') { el2.dataset.armed = '0'; el2.textContent = was; }
+    }, 5000);
+    return false;
+  }
+
   function deleteMyProfile() {
     if (!state.user) return;
-    if (!confirm('تحذف ملفك نهائيًا من المنصة؟')) return;
+    if (!arm(el('profileDelete'), 'متأكد؟ امسح')) return;
     apiPost({ action: 'deleteProfile', uid: uidFor(state.user), token: tokenFor('profiles', uidFor(state.user)) }).then(function (r) {
       if (!r || !r.ok) throw new Error('api');
       state.myProfile = null;
@@ -601,7 +612,7 @@
           toast('شكرًا — البلاغ وصل، والوظيفة بتتشال لو تكرر');
         }).catch(function () { toast('البلاغ ماقدروش يتبعت — جرّب تاني'); });
       } else if (t.dataset.del) {
-        if (!confirm('تحذف الوظيفة دي؟')) return;
+        if (!arm(t, 'متأكد؟ امسح')) return;
         apiPost({ action: 'hideJob', id: j.id, token: tokenFor('jobs', j.id) }).then(function (r) {
           if (!r || !r.ok) throw new Error('api');
           toast('اتحذفت'); loadJobs();
