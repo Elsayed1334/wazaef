@@ -189,3 +189,9 @@ button{font-family:inherit}
   .top-row{flex-direction:column;align-items:flex-start}
   .selects{grid-template-columns:1fr}
 }
+.privacy{background:#101c3108;border:1px dashed #c9a22766;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;color:#33456a}
+.privacy b{display:block;color:var(--navy);font-size:13px;margin-bottom:2px}
+.pv-line{margin:0 0 8px;color:#43536f;line-height:1.7}
+.switches{margin-top:6px;display:flex;flex-direction:column;gap:2px}
+.contact-reveal{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.masked{font-weight:800;color:#33456a;letter-spacing:.5px}
