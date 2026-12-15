@@ -282,7 +282,7 @@
       var list = (d && d.profiles) || [], mine = null;
       for (var i = 0; i < list.length; i++) if (String(list[i].uid) === me) { mine = list[i]; break; }
       state.myProfile = mine;
-      fillProfileForm(mine);
+      if (mine) fillProfileForm(mine);   // don't wipe what the visitor already typed
       el('profileShare').hidden = !mine;
       el('profileDelete').hidden = !mine;
       el('profileState').textContent = mine ? 'آخر تحديث: ' + fmtWhen(mine.ts) : 'مفيش ملف محفوظ لسه.';
