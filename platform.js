@@ -3,16 +3,8 @@
 (function () {
   'use strict';
 
-  var FBCFG = {
-    apiKey: "AIzaSyByR4fNP88k2DqjfdDXGoMyJzgtJY6tqXI",
-    authDomain: "mihna-c3124.firebaseapp.com",
-    projectId: "mihna-c3124",
-    storageBucket: "mihna-c3124.firebasestorage.app",
-    messagingSenderId: "748376068671",
-    appId: "1:748376068671:web:86f8ba0835c5d4cecdde8a"
-  };
-
-  var db = null, auth = null, ready = false, fbBroken = false;
+  var API = "https://script.google.com/macros/s/AKfycbwn-pSA3IeXylZBVZe63B7vrXQPiQb5qdpgblsUga8aJQz2DmowYNLIdebE7oV-IJKPdA/exec";
+  var ready = true, fbBroken = false;
   var state = {
     user: null, guest: false,
     jobs: [], profiles: [], myProfile: null,
@@ -42,7 +34,7 @@
   function hideMsg(id) { var m = el(id); if (m) m.className = 'msg'; }
   function fmtWhen(ts) {
     if (!ts) return '';
-    var d = new Date(ts), now = Date.now(), diff = now - ts;
+    var d = new Date(Number(ts)), diff = Date.now() - Number(ts);
     if (diff < 36e5) return 'قبل ' + Math.max(1, Math.round(diff / 6e4)) + ' دقيقة';
     if (diff < 864e5) return 'قبل ' + Math.round(diff / 36e5) + ' ساعة';
     if (diff < 2 * 864e5) return 'امبارح';
@@ -60,47 +52,50 @@
     return null;
   }
 
-  /* ---------- firebase ---------- */
-  function initFB() {
-    if (ready) return true;
-    if (typeof firebase === 'undefined') { fbBroken = true; return false; }
-    try {
-      firebase.initializeApp(FBCFG);
-      auth = firebase.auth();
-      db = firebase.firestore();
-      try { db.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
-      ready = true;
-      return true;
-    } catch (e) { fbBroken = true; return false; }
+  /* ---------- local accounts (email + guest) ---------- */
+  function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function hash(s) {
+    var h = 5381; s = String(s);
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return 'h' + Math.abs(h).toString(36);
   }
+  function accounts() { return lsGet('mihna.accounts.v1', {}); }
+  function setSession(u) { state.user = u || null; lsSet('mihna.session.v1', state.user); authUI(); }
+  function uidFor(u) { return u ? (u.guest ? u.uid : 'e:' + String(u.email || '').toLowerCase()) : ''; }
 
   function authUI() {
     var u = state.user, btn = el('authBtn'), out = el('outBtn'), who = el('who');
     if (u) {
-      state.guest = !!u.isAnonymous;
-      btn.hidden = true;
-      out.hidden = false;
-      who.hidden = false;
-      who.innerHTML = state.guest ? 'داخل كـ<b>ضيف</b>' : 'حسابك: <b>' + esc(u.email || '') + '</b>';
-      el('profileState').textContent = state.guest ? 'ضيف — الملف محفوظ على الجهاز ده. اعمل حساب إيميل عشان يفضل معاك.' : 'حساب: ' + (u.email || '');
+      state.guest = !!u.guest;
+      btn.hidden = true; out.hidden = false; who.hidden = false;
+      who.innerHTML = u.guest ? 'داخل كـ<b>ضيف</b>' : 'حسابك: <b>' + esc(u.email || '') + '</b>';
+      el('profileState').textContent = u.guest ? 'ضيف — الملف مربوط بالجهاز ده. اعمل حساب إيميل عشان يفضل معاك.' : 'حساب: ' + (u.email || '');
     } else {
       state.guest = false;
       btn.hidden = false; out.hidden = true; who.hidden = true; who.textContent = '';
       btn.textContent = 'دخول بالإيميل';
     }
   }
-
-  function onAuthChange(user) {
-    state.user = user || null;
+  function restoreSession() {
+    var u = lsGet('mihna.session.v1', null);
+    state.user = u || null;
     authUI();
-    if (user) {
-      loadMyProfile();
-      render();
-    } else {
-      state.myProfile = null;
-      fillProfileForm(null);
-      render();
-    }
+    if (u) loadMyProfile();
+  }
+
+  /* ---------- api ---------- */
+  function apiGet() {
+    return fetch(API + '?t=' + Date.now(), { method: 'GET', cache: 'no-store' })
+      .then(function (r) { return r.json(); });
+  }
+  function apiPost(payload) {
+    return fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow'
+    }).then(function (r) { return r.json(); });
   }
 
   /* ---------- auth actions ---------- */
@@ -119,77 +114,53 @@
     el('authGo').textContent = m === 'up' ? 'أنشئ الحساب' : 'دخول';
     el('authPass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
   }
-  function authError(e) {
-    var c = (e && (e.code || '')) || '';
-    var map = {
-      'auth/invalid-email': 'البريد مش صح.',
-      'auth/user-not-found': 'مفيش حساب بالبريد ده — اعمل حساب جديد.',
-      'auth/wrong-password': 'كلمة السر غلط.',
-      'auth/invalid-credential': 'البريد أو كلمة السر غلط.',
-      'auth/invalid-login-credentials': 'البريد أو كلمة السر غلط.',
-      'auth/email-already-in-use': 'البريد ده عنده حساب بالفعل — اعمل دخول.',
-      'auth/weak-password': 'كلمة السر ضعيفة — ٦ حروف على الأقل.',
-      'auth/too-many-requests': 'محاولات كتير — استنى شوية وجرّب تاني.',
-      'auth/network-request-failed': 'الشبكة وقعت — جرّب تاني.',
-      'auth/operation-not-allowed': 'الدخول بالإيميل مش مفعّل دلوقتي.'
-    };
-    return map[c] || 'حصلت مشكلة — جرّب تاني.';
-  }
   function doAuth() {
-    if (!initFB()) { showMsg('authMsg', 'التسجيل مش شغال دلوقتي — جرّب تاني بعد شوية.'); return; }
     var email = (el('authEmail').value || '').trim().toLowerCase();
     var pass = el('authPass').value || '';
     if (!isEmail(email)) { showMsg('authMsg', 'اكتب بريد إلكتروني صحيح.'); return; }
     if (pass.length < 6) { showMsg('authMsg', 'كلمة السر ٦ حروف على الأقل.'); return; }
-    el('authGo').disabled = true;
-    var p = state.authMode === 'up'
-      ? (state.user && state.user.isAnonymous
-          ? state.user.linkWithCredential(firebase.auth.EmailAuthProvider.credential(email, pass))
-          : auth.createUserWithEmailAndPassword(email, pass))
-      : auth.signInWithEmailAndPassword(email, pass);
-    p.then(function () {
-      el('authGo').disabled = false;
-      el('authModal').hidden = true;
-      el('authPass').value = '';
-      showMsg('authMsg', '');
-      toast('تم ✓');
+    var acc = accounts();
+    if (state.authMode === 'up') {
+      if (acc[email]) { showMsg('authMsg', 'البريد ده عنده حساب بالفعل — اعمل دخول.'); return; }
+      acc[email] = { hash: hash(pass), ts: Date.now() };
+      lsSet('mihna.accounts.v1', acc);
+      setSession({ email: email });
+      el('authModal').hidden = true; el('authPass').value = '';
+      toast('اتعمل الحساب ✓');
       afterAuth();
-    }).catch(function (e) {
-      el('authGo').disabled = false;
-      showMsg('authMsg', authError(e));
-    });
+    } else {
+      if (!acc[email]) { showMsg('authMsg', 'مفيش حساب بالبريد ده على الجهاز — اعمل حساب جديد.'); return; }
+      if (acc[email].hash !== hash(pass)) { showMsg('authMsg', 'كلمة السر غلط.'); return; }
+      setSession({ email: email });
+      el('authModal').hidden = true; el('authPass').value = '';
+      toast('دخلت ✓');
+      afterAuth();
+    }
   }
   function doGuest() {
-    if (!initFB()) { showMsg('authMsg', 'التسجيل مش شغال دلوقتي — جرّب تاني بعد شوية.'); return; }
     if (state.user) { el('authModal').hidden = true; afterAuth(); return; }
-    auth.signInAnonymously().then(function () {
-      el('authModal').hidden = true;
-      toast('دخلت كضيف — تقدر تنشر وتعمل ملف على طول');
-      afterAuth();
-    }).catch(function () { showMsg('authMsg', 'مش قادرين نبدأ جلسة ضيف دلوقتي — جرّب تاني.'); });
+    var u = { guest: true, uid: 'g:' + Math.random().toString(36).slice(2, 10) };
+    setSession(u);
+    el('authModal').hidden = true;
+    toast('دخلت كضيف — تقدر تنشر وتعمل ملف على طول');
+    afterAuth();
   }
   function afterAuth() {
     var a = state.pendingAction; state.pendingAction = null;
-    if (a === 'post') { switchTab('post'); }
-    else if (a === 'profile') { switchTab('profile'); }
+    loadMyProfile();
+    if (a === 'post') switchTab('post');
+    else if (a === 'profile') switchTab('profile');
   }
 
   /* ---------- jobs ---------- */
   function loadJobs() {
-    if (!initFB()) { renderJobs(); return; }
     el('jobsList').innerHTML = '<div class="skel"></div><div class="skel"></div>';
-    db.collection('mihna_jobs').orderBy('ts', 'desc').limit(state.jobLimit).get().then(function (snap) {
-      state.jobs = [];
-      snap.forEach(function (d) {
-        var j = d.data() || {}; j.id = d.id;
-        if ((j.reports || 0) >= 3) return;      // auto-hide after 3 reports
-        if (j.status === 'hidden') return;
-        state.jobs.push(j);
-      });
+    apiGet().then(function (d) {
+      if (!d || !d.ok) throw new Error('api');
+      state.jobs = (d.jobs || []).filter(function (j) { return (j.reports || 0) < 3; });
       renderJobs(); stats();
-    }).catch(function (e) {
-      console.warn('mihna jobs', e);
-      el('jobsList').innerHTML = '<div class="empty"><b>المنصة لسه بتجهّز</b>مش قادرين نقرا الوظائف دلوقتي. جرّب تحديث الصفحة بعد دقيقة.</div>';
+    }).catch(function () {
+      el('jobsList').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>مش قادرين نحمّل الوظائف دلوقتي</b>جرّب تحديث الصفحة بعد دقيقة.</div>';
       el('jobsCount').textContent = '';
     });
   }
@@ -277,44 +248,43 @@
     if (v.city.length < 2) return showMsg('postMsg', 'اكتب المدينة.');
     if (!v.contact) return showMsg('postMsg', 'اكتب إيميل أو لينك تقديم عشان الناس تتواصل.');
     if (v.desc.length < 20) return showMsg('postMsg', 'اكتب تفاصيل الوظيفة (٢٠ حرف على الأقل).');
-    if (!initFB()) return showMsg('postMsg', 'النشر مش شغال دلوقتي — جرّب تاني.');
-
+    if (!state.user) {
+      state.pendingAction = 'post'; openAuth('in'); return;
+    }
     var btn = el('postGo'); btn.disabled = true; btn.textContent = 'بنشر…';
-    var start = state.user ? Promise.resolve() : auth.signInAnonymously();
-    start.then(function () {
-      var uid = auth.currentUser.uid;
-      var isGuest = !!auth.currentUser.isAnonymous;
-      return db.collection('mihna_jobs').add({
-        title: v.title, company: v.company, city: v.city, country: v.country,
-        type: v.type, level: v.level, salary: v.salary, contact: v.contact, desc: v.desc,
-        ownerUid: uid, guest: isGuest, reports: 0, status: 'open', ts: Date.now()
-      });
-    }).then(function () {
+    var u = state.user;
+    apiPost({ action: 'postJob', job: {
+      title: v.title, company: v.company, city: v.city, country: v.country,
+      type: v.type, level: v.level, salary: v.salary, contact: v.contact, desc: v.desc,
+      ownerUid: uidFor(u), guest: !!u.guest
+    } }).then(function (r) {
       btn.disabled = false; btn.textContent = 'انشر الوظيفة';
+      if (!r || !r.ok) throw new Error((r && r.error) || 'api');
       el('postForm').reset();
       showMsg('postMsg', 'اتنشرت ✓ الوظيفة ظاهرة لكل الزوار دلوقتي.', true);
       toast('الوظيفة اتنشرت');
       loadJobs();
       switchTab('jobs');
-    }).catch(function (err) {
-      console.warn('post', err);
+    }).catch(function (e) {
       btn.disabled = false; btn.textContent = 'انشر الوظيفة';
-      showMsg('postMsg', 'النشر ماقدروش يكمّل — جرّب تاني بعد شوية.');
+      showMsg('postMsg', (e && e.message === 'rate') ? 'نشرت كتير في وقت قصير — استنى شوية.' : 'النشر ماقدروش يكمّل — جرّب تاني بعد شوية.');
     });
   }
 
   /* ---------- profile ---------- */
   function loadMyProfile() {
-    if (!state.user || !initFB()) return;
-    db.collection('mihna_profiles').doc(state.user.uid).get().then(function (d) {
-      state.myProfile = d.exists ? d.data() : null;
-      fillProfileForm(state.myProfile);
-      el('profileShare').hidden = !state.myProfile;
-      el('profileState').textContent = state.myProfile
-        ? 'آخر تحديث: ' + fmtWhen(state.myProfile.ts)
-        : 'مفيش ملف محفوظ لسه.';
-    }).catch(function (e) { console.warn('profile', e); });
+    if (!state.user) return;
+    var me = uidFor(state.user);
+    apiGet().then(function (d) {
+      var list = (d && d.profiles) || [], mine = null;
+      for (var i = 0; i < list.length; i++) if (String(list[i].uid) === me) { mine = list[i]; break; }
+      state.myProfile = mine;
+      fillProfileForm(mine);
+      el('profileShare').hidden = !mine;
+      el('profileState').textContent = mine ? 'آخر تحديث: ' + fmtWhen(mine.ts) : 'مفيش ملف محفوظ لسه.';
+    }).catch(function () {});
   }
+
   function fillProfileForm(p) {
     p = p || {};
     el('pName').value = p.name || '';
@@ -354,27 +324,20 @@
     if (v.phone.replace(/\D/g, '').length < 8) return showMsg('profileMsg', 'اكتب رقم جوال صح.');
     if (v.email && !isEmail(v.email)) return showMsg('profileMsg', 'الإيميل مش صح.');
     if (v.cv && !isUrl(v.cv)) return showMsg('profileMsg', 'لينك السيرة لازم يبدأ بـ http أو https.');
-    if (!initFB()) return showMsg('profileMsg', 'الحفظ مش شغال دلوقتي — جرّب تاني.');
-
+    if (!state.user) { state.pendingAction = 'profile'; openAuth('in'); return; }
     var btn = el('profileGo'); btn.disabled = true; btn.textContent = 'بنحفظ…';
-    var start = state.user ? Promise.resolve() : auth.signInAnonymously();
-    start.then(function () {
-      var u = auth.currentUser;
-      v.ownerUid = u.uid;
-      v.guest = !!u.isAnonymous;
-      v.ts = Date.now();
-      v.email = v.email || (u.email || '');
-      return db.collection('mihna_profiles').doc(u.uid).set(v, { merge: true });
-    }).then(function () {
+    v.uid = uidFor(state.user);
+    v.guest = !!state.user.guest;
+    apiPost({ action: 'saveProfile', profile: v }).then(function (r) {
       btn.disabled = false; btn.textContent = 'احفظ ملفي';
+      if (!r || !r.ok) throw new Error((r && r.error) || 'api');
       state.myProfile = v;
       el('profileShare').hidden = false;
-      el('profileState').textContent = 'اتحفظ ✓ — آخر تحديث: ' + fmtWhen(v.ts);
+      el('profileState').textContent = 'اتحفظ ✓ — آخر تحديث: ' + fmtWhen(Date.now());
       showMsg('profileMsg', v.visible ? 'الملف اتحفظ وظاهر للشركات ✓' : 'الملف اتحفظ (مخفي عن الشركات) ✓', true);
       toast('ملفك اتحفظ');
       loadProfiles();
-    }).catch(function (err) {
-      console.warn('profile save', err);
+    }).catch(function () {
       btn.disabled = false; btn.textContent = 'احفظ ملفي';
       showMsg('profileMsg', 'الحفظ ماقدروش يكمّل — جرّب تاني بعد شوية.');
     });
@@ -382,14 +345,13 @@
 
   /* ---------- talent ---------- */
   function loadProfiles() {
-    if (!initFB()) return;
-    db.collection('mihna_profiles').where('visible', '==', true).limit(200).get().then(function (snap) {
-      state.profiles = [];
-      snap.forEach(function (d) { var p = d.data() || {}; p.uid = d.id; state.profiles.push(p); });
+    apiGet().then(function (d) {
+      state.profiles = ((d && d.profiles) || []).filter(function (p) { return p.visible !== false; });
       state.profiles.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
       renderTalent(); stats();
-    }).catch(function (e) { console.warn('profiles', e); renderTalent(); });
+    }).catch(function () { renderTalent(); });
   }
+
   function profileMatches(p) {
     if (state.pCity && norm(p.city) !== norm(state.pCity)) return false;
     if (state.pYears) {
@@ -498,8 +460,12 @@
     });
     el('authBtn').addEventListener('click', function () { openAuth('in'); });
     el('outBtn').addEventListener('click', function () {
-      if (!initFB()) return;
-      auth.signOut().then(function () { toast('خرجت'); });
+      setSession(null);
+      state.myProfile = null;
+      fillProfileForm(null);
+      el('profileShare').hidden = true;
+      el('profileState').textContent = 'مفيش ملف محفوظ لسه.';
+      toast('خرجت');
     });
     el('authClose').addEventListener('click', function () { el('authModal').hidden = true; });
     el('authModal').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
@@ -540,19 +506,15 @@
         var key = 'mihna.reported.' + j.id;
         if (localStorage.getItem(key)) { toast('إنت بلّغت عن الوظيفة دي قبل كده'); return; }
         if (!confirm('تبلّغ إن الوظيفة دي مش حقيقية أو مخالفة؟')) return;
-        if (!initFB()) return;
-        var start = state.user ? Promise.resolve() : auth.signInAnonymously();
-        start.then(function () {
-          return db.collection('mihna_reports').add({ jobId: j.id, uid: auth.currentUser.uid, ts: Date.now() });
-        }).then(function () {
-          return db.collection('mihna_jobs').doc(j.id).update({ reports: firebase.firestore.FieldValue.increment(1) });
-        }).then(function () {
+        apiPost({ action: 'report', jobId: j.id, uid: uidFor(state.user), reason: 'بلاغ من المنصة' }).then(function (r) {
+          if (!r || !r.ok) throw new Error('api');
           localStorage.setItem(key, '1');
           toast('شكرًا — البلاغ وصل، والوظيفة بتتشال لو تكرر');
-        }).catch(function (err) { console.warn('report', err); toast('البلاغ ماقدروش يتبعت — جرّب تاني'); });
+        }).catch(function () { toast('البلاغ ماقدروش يتبعت — جرّب تاني'); });
       } else if (t.dataset.del) {
         if (!confirm('تحذف الوظيفة دي؟')) return;
-        db.collection('mihna_jobs').doc(j.id).delete().then(function () {
+        apiPost({ action: 'hideJob', id: j.id, ownerUid: uidFor(state.user) }).then(function (r) {
+          if (!r || !r.ok) throw new Error('api');
           toast('اتحذفت'); loadJobs();
         }).catch(function () { toast('الحذف ماقدروش يكمّل'); });
       }
@@ -576,11 +538,7 @@
   /* ---------- boot ---------- */
   function boot() {
     bind();
-    if (!initFB()) {
-      el('jobsList').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>مش قادرين نحمّل المنصة</b>الشبكة أو السكربتات مش متاحة دلوقتي — جرّب تحديث الصفحة.</div>';
-      return;
-    }
-    auth.onAuthStateChanged(onAuthChange);
+    restoreSession();
     loadJobs();
     loadProfiles();
 
@@ -592,7 +550,7 @@
       var want = params.get('j');
       var iv = setInterval(function () {
         var j = state.jobs.filter(function (x) { return x.id === want; })[0];
-        if (j) { clearInterval(iv); el('q').value = ''; switchTab('jobs'); toast(j.title || ''); }
+        if (j) { clearInterval(iv); switchTab('jobs'); toast(j.title || ''); }
       }, 500);
       setTimeout(function () { clearInterval(iv); }, 8000);
     }
