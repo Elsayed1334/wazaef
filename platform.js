@@ -61,8 +61,32 @@
     return 'h' + Math.abs(h).toString(36);
   }
   function accounts() { return lsGet('mihna.accounts.v1', {}); }
+  function rndHex(bytes) {
+    var a = new Uint8Array(bytes);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    var out = '';
+    for (var i = 0; i < a.length; i++) out += ('0' + a[i].toString(16)).slice(-2);
+    return out;
+  }
+  function deviceId() {
+    var d = lsGet('mihna.device.v1', null);
+    if (!d) { d = rndHex(16); lsSet('mihna.device.v1', d); }
+    return d;
+  }
+  function tokens() { return lsGet('mihna.tokens.v1', { jobs: {}, profiles: {} }); }
+  function saveTokens(t) { lsSet('mihna.tokens.v1', t); }
+  function tokenFor(kind, key) {
+    var t = tokens();
+    var bucket = t[kind] || {};
+    if (!bucket[key]) { bucket[key] = rndHex(32); t[kind] = bucket; saveTokens(t); }
+    return bucket[key];
+  }
   function setSession(u) { state.user = u || null; lsSet('mihna.session.v1', state.user); authUI(); }
-  function uidFor(u) { return u ? (u.guest ? u.uid : 'e:' + String(u.email || '').toLowerCase()) : ''; }
+  function uidFor(u) {
+    if (!u) return '';
+    if (u.guest && u.uid) return u.uid;
+    return 'u:' + deviceId();
+  }
 
   function authUI() {
     var u = state.user, btn = el('authBtn'), out = el('outBtn'), who = el('who');
@@ -198,7 +222,8 @@
   }
 
   function jobCard(j) {
-    var mine = state.user && j.ownerUid === state.user.uid;
+    var tk = tokens().jobs || {};
+    var mine = !!(tk[j.id] && state.user && j.ownerUid === uidFor(state.user));
     var c = linkFor(j.contact);
     var badges = '<span class="badge city">' + esc(j.city || '') + (j.country ? ' · ' + esc(j.country) : '') + '</span>'
       + (j.type ? '<span class="badge type">' + esc(j.type) + '</span>' : '')
@@ -253,13 +278,15 @@
     }
     var btn = el('postGo'); btn.disabled = true; btn.textContent = 'بنشر…';
     var u = state.user;
+    var myToken = rndHex(32);
     apiPost({ action: 'postJob', job: {
       title: v.title, company: v.company, city: v.city, country: v.country,
       type: v.type, level: v.level, salary: v.salary, contact: v.contact, desc: v.desc,
-      ownerUid: uidFor(u), guest: !!u.guest
+      ownerUid: uidFor(u), guest: !!u.guest, token: myToken
     } }).then(function (r) {
       btn.disabled = false; btn.textContent = 'انشر الوظيفة';
       if (!r || !r.ok) throw new Error((r && r.error) || 'api');
+      var t = tokens(); t.jobs = t.jobs || {}; t.jobs[r.id] = myToken; saveTokens(t);
       el('postForm').reset();
       showMsg('postMsg', 'اتنشرت ✓ الوظيفة ظاهرة لكل الزوار دلوقتي.', true);
       toast('الوظيفة اتنشرت');
@@ -268,6 +295,7 @@
     }).catch(function (e) {
       btn.disabled = false; btn.textContent = 'انشر الوظيفة';
       var code = e && e.message;
+      if (code === 'token') { showMsg('postMsg', 'مش قادرين نولّد مفتاح آمن للنشر — جرّب من متصفح تاني.'); return; }
       showMsg('postMsg', code === 'rate' ? 'نشرت كتير في وقت قصير — استنى شوية.'
         : code === 'dupe' ? 'الوظيفة دي منشورة بالفعل بنفس النص — متكررهاش.'
         : 'النشر ماقدروش يكمّل — جرّب تاني بعد شوية.');
@@ -339,6 +367,7 @@
     var btn = el('profileGo'); btn.disabled = true; btn.textContent = 'بنحفظ…';
     v.uid = uidFor(state.user);
     v.guest = !!state.user.guest;
+    v.token = tokenFor('profiles', v.uid);
     apiPost({ action: 'saveProfile', profile: v }).then(function (r) {
       btn.disabled = false; btn.textContent = 'احفظ ملفي';
       if (!r || !r.ok) throw new Error((r && r.error) || 'api');
@@ -499,7 +528,7 @@
   function deleteMyProfile() {
     if (!state.user) return;
     if (!confirm('تحذف ملفك نهائيًا من المنصة؟')) return;
-    apiPost({ action: 'deleteProfile', uid: uidFor(state.user) }).then(function (r) {
+    apiPost({ action: 'deleteProfile', uid: uidFor(state.user), token: tokenFor('profiles', uidFor(state.user)) }).then(function (r) {
       if (!r || !r.ok) throw new Error('api');
       state.myProfile = null;
       fillProfileForm(null);
@@ -573,7 +602,7 @@
         }).catch(function () { toast('البلاغ ماقدروش يتبعت — جرّب تاني'); });
       } else if (t.dataset.del) {
         if (!confirm('تحذف الوظيفة دي؟')) return;
-        apiPost({ action: 'hideJob', id: j.id, ownerUid: uidFor(state.user) }).then(function (r) {
+        apiPost({ action: 'hideJob', id: j.id, token: tokenFor('jobs', j.id) }).then(function (r) {
           if (!r || !r.ok) throw new Error('api');
           toast('اتحذفت'); loadJobs();
         }).catch(function () { toast('الحذف ماقدروش يكمّل'); });
