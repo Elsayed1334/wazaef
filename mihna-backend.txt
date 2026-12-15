@@ -21,8 +21,14 @@ function sheet_(name) {
     sh.appendRow(HDR[name]);
   } else {
     // keep headers in sync when columns were added later
-    var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
-    if (String(head[0]) !== String(HDR[name][0])) sh.getRange(1, 1, 1, HDR[name].length).setValues([HDR[name]]);
+    var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(function (x) { return String(x); });
+    var want = HDR[name].map(function (x) { return String(x); });
+    var same = head.length === want.length;
+    if (same) for (var q = 0; q < want.length; q++) if (head[q] !== want[q]) { same = false; break; }
+    if (!same) {
+      sh.getRange(1, 1, 1, want.length).setValues([HDR[name]]);
+      sh.getRange(1, 1, 1, want.length).setNumberFormat('@');
+    }
   }
   return sh;
 }
@@ -184,7 +190,7 @@ function saveProfile_(body) {
   var sh = sheet_('profiles');
   var all = rows_('profiles'), found = null;
   for (var i = 0; i < all.length; i++) if (txt_(all[i].uid) === uid) { found = all[i]; break; }
-  if (found && txt_(found.tokenHash) && txt_(found.tokenHash) !== th) return json_({ ok: false, error: 'auth' });
+  if (found && txt_(found.tokenHash) !== th) return json_({ ok: false, error: 'auth' });
   if (found) {
     sh.getRange(found._row, 9).setNumberFormat('@');
     sh.getRange(found._row, 1, 1, row.length).setValues([row]);
@@ -204,7 +210,7 @@ function deleteProfile_(body) {
   var sh = sheet_('profiles'), all = rows_('profiles');
   for (var i = 0; i < all.length; i++) {
     if (txt_(all[i].uid) === uid) {
-      if (txt_(all[i].tokenHash) && txt_(all[i].tokenHash) !== hash_(token)) return json_({ ok: false, error: 'auth' });
+      if (txt_(all[i].tokenHash) !== hash_(token)) return json_({ ok: false, error: 'auth' });
       sh.deleteRow(all[i]._row);
       return json_({ ok: true });
     }
@@ -219,7 +225,7 @@ function hideJob_(body) {
   var sh = sheet_('jobs'), all = rows_('jobs');
   for (var i = 0; i < all.length; i++) {
     if (txt_(all[i].id) === jobId) {
-      if (txt_(all[i].tokenHash) && txt_(all[i].tokenHash) !== hash_(token)) return json_({ ok: false, error: 'auth' });
+      if (txt_(all[i].tokenHash) !== hash_(token)) return json_({ ok: false, error: 'auth' });
       sh.getRange(all[i]._row, HDR.jobs.indexOf('status') + 1).setValue('hidden');
       return json_({ ok: true });
     }
