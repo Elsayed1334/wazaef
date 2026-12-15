@@ -1,5 +1,6 @@
 /* منصة مهنة — MIHNA platform
-   Firebase (rafiq-fa6cd) — auth: email/password + guest (anonymous) — Firestore: mihna_jobs, mihna_profiles, mihna_reports */
+   Backend: Google Apps Script web app + Google Sheet (jobs / profiles / reports).
+   Auth: local email account or guest, stored on the device. No Firebase, no API keys. */
 (function () {
   'use strict';
 
