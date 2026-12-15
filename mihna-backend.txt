@@ -137,9 +137,13 @@ function postJob_(body) {
   if (dupe) return json_({ ok: false, error: 'dupe' });
 
   var id = newId_();
-  sheet_('jobs').appendRow([id, Date.now(), title, company, city, txt_(j.country, 40) || 'السعودية',
+  var sj = sheet_('jobs');
+  sj.appendRow([id, Date.now(), title, company, city, txt_(j.country, 40) || 'السعودية',
     txt_(j.type, 40), txt_(j.level, 40), txt_(j.salary, 60), contact, desc,
     ownerUid, bool_(j.guest) ? 'TRUE' : 'FALSE', 0, 'open']);
+  // keep the contact column as text (phone numbers keep their leading zero)
+  var lr = sj.getLastRow();
+  sj.getRange(lr, 10).setNumberFormat('@').setValue(contact);
   return json_({ ok: true, id: id });
 }
 
@@ -165,8 +169,15 @@ function saveProfile_(body) {
   var sh = sheet_('profiles');
   var all = rows_('profiles'), found = null;
   for (var i = 0; i < all.length; i++) if (txt_(all[i].uid) === uid) { found = all[i]; break; }
-  if (found) sh.getRange(found._row, 1, 1, row.length).setValues([row]);
-  else sh.appendRow(row);
+  if (found) {
+    sh.getRange(found._row, 9).setNumberFormat('@');
+    sh.getRange(found._row, 1, 1, row.length).setValues([row]);
+  } else {
+    sh.appendRow(row);
+  }
+  // keep the phone as text so leading zeros survive
+  var last = found ? found._row : sh.getLastRow();
+  sh.getRange(last, 9).setNumberFormat('@').setValue(phone);
   return json_({ ok: true, uid: uid, updated: !!found });
 }
 
