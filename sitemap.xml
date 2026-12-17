@@ -1,15 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://elsayed1334.github.io/wazaef/</loc>
+    <loc>https://mihna.itqan-ifrs.com/</loc>
     <changefreq>hourly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://elsayed1334.github.io/wazaef/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://elsayed1334.github.io/wazaef/en/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mihna.itqan-ifrs.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mihna.itqan-ifrs.com/en/"/>
   </url>
   <url>
-    <loc>https://elsayed1334.github.io/wazaef/en/</loc>
+    <loc>https://mihna.itqan-ifrs.com/en/</loc>
     <changefreq>hourly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url><loc>https://mihna.itqan-ifrs.com/interview/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://mihna.itqan-ifrs.com/market.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://mihna.itqan-ifrs.com/market/market.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://mihna.itqan-ifrs.com/match.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://mihna.itqan-ifrs.com/platform.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://mihna.itqan-ifrs.com/salary/</loc><lastmod>2026-12-15</lastmod></url>
 </urlset>
