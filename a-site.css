@@ -1,0 +1,4 @@
+/* ===== هوية A على وظائف محاسبين ===== */
+:root{ --navy:#0b6b4f; --navy2:#084f3b; --gold:#a97a12; --gold2:#c9a86a; --cream:#f7f3e9; --card:#fffdf8;
+  --ink:#1d2a24; --muted:#5a6a61; --line:#e3dbc9; }
+body.v-a{ background:#f7f3e9; color:#1d2a24; font-family:"Cairo","Noto Sans Arabic","Segoe UI",system-ui,sans-serif; }
