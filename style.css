@@ -206,3 +206,9 @@ img,video,iframe{max-width:100%}
 @media (max-width:640px){
   button,[role="button"],.btn,.chip,.tab,.more{min-height:44px}
 }
+
+/* ===== 18 ديسمبر: مفيش عنصر أعرض من الشاشة ===== */
+html,body{max-width:100%;overflow-x:hidden}
+html body > main,html body > #app,html body > #main,html body > .app,html body > .wrap,html body > .page{
+  width:100%!important;box-sizing:border-box}
+html body img,html body video,html body iframe,html body canvas,html body svg{max-width:100%}
