@@ -161,8 +161,27 @@ def main():
         json.dump(cands, open(sys.argv[sys.argv.index("--emit-candidates") + 1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"candidates {len(cands)}; refreshed {refreshed}", file=sys.stderr)
     added = 0
+    rehomed = 0
     for j in parsed:
         if j["id"] in by_id:
+            continue
+        rh = None
+        for k in jobs:
+            if "tanqeeb" not in (k.get("url") or ""):
+                continue
+            if not same_employer(k.get("company"), j["company"]) or title_key(k.get("title")) != title_key(j["title"]):
+                continue
+            if j.get("city_level") == "city" and norm_ar(k.get("city")) != norm_ar(j["city"]):
+                continue
+            rh = k
+            break
+        if rh:
+            rh["url"] = j["url"]
+            rh["source"] = "بيت.كوم"
+            rh["verified_at"] = today.isoformat()
+            rh["rehomed_from"] = "تنقيب"
+            rehomed += 1
+            print("rehomed", rh["id"], rh.get("title", "")[:40], file=sys.stderr)
             continue
         if allow is not None and j["id"] not in allow:
             continue
@@ -219,7 +238,7 @@ def main():
             sk[j["id"]] = s
     with open(os.path.join(os.path.dirname(os.path.abspath(out)) or ".", "skills.json"), "w", encoding="utf-8") as f:
         json.dump({"generated_at": payload["generated_at"], "count": len(jobs), "skills": sk}, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"added {added}; total {len(jobs)}; skills {len(sk)}", file=sys.stderr)
+    print(f"added {added}; rehomed {rehomed}; total {len(jobs)}; skills {len(sk)}", file=sys.stderr)
 
 
 if __name__ == "__main__":
