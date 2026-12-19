@@ -137,6 +137,18 @@ def main():
         jobs.append(j)
         by_id[j["id"]] = j
         added += 1
+    if len(jobs) > 200:
+        keep = []
+        for j in jobs:
+            try:
+                age = (today - date.fromisoformat(j.get("verified_at") or j.get("date") or today.isoformat())).days
+            except ValueError:
+                age = 0
+            if age > 7:
+                print("stale dropped", j["id"], j.get("verified_at"), j.get("title", "")[:40], file=sys.stderr)
+                continue
+            keep.append(j)
+        jobs = keep
     jobs.sort(key=lambda x: (x.get("date", ""), x["id"]), reverse=True)
     payload = {
         "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
