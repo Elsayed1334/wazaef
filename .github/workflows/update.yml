@@ -17,6 +17,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: دمج الدفعات الواردة
+        run: |
+          if ls incoming/*.json >/dev/null 2>&1; then
+            python3 merge_incoming.py
+            git config user.name "wazaef-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A jobs.json skills.json incoming
+            if git diff --cached --quiet; then
+              echo "لا يوجد تغيير"
+            else
+              git commit -m "دمج دفعة وظائف واردة $(date -u +%F)"
+              git push
+            fi
+          else
+            echo "لا توجد دفعات واردة"
+          fi
       - name: التأكد إن القايمة فيها وظائف قبل النشر
         run: |
           python3 - <<'PY'
