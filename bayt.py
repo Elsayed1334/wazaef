@@ -28,7 +28,7 @@ def rel_date(text, today):
     return today - timedelta(days=days)
 
 
-TITLE_OK = re.compile(r"(accountant|bookkeep|محاسب)", re.I)
+TITLE_OK = re.compile(r"(accountant|accounting|bookkeep|محاسب)", re.I)
 
 CITY_AR = {
     "riyadh": "الرياض", "jeddah": "جدة", "makkah": "مكة", "mecca": "مكة", "madinah": "المدينة المنورة",
@@ -70,8 +70,9 @@ def parse_card(card, today):
     mm = re.search(r"/en/([a-z-]+)/jobs/", url)
     if mm and mm.group(1) in COUNTRY:
         country, country_ar = COUNTRY[mm.group(1)]
-    if not city or not TITLE_OK.search(title):
+    if not TITLE_OK.search(title):
         return None
+    country_level = not city
     exp = ""
     for l in lines:
         if re.search(r"(Years of Experience|Fresh graduate|Entry level|Mid career|Management)", l, re.I):
@@ -90,8 +91,9 @@ def parse_card(card, today):
         "company": company,
         "country": country,
         "country_ar": country_ar,
-        "city": city_ar(city),
-        "city_en": city,
+        "city": "كل المدن" if country_level else city_ar(city),
+        "city_en": "All cities" if country_level else city,
+        "city_level": "country" if country_level else "city",
         "workplace": "في الموقع",
         "type": "دوام كامل",
         "level": level_of(exp, title),
@@ -110,7 +112,18 @@ def parse_card(card, today):
 
 def main():
     today = date.today()
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    raw = sys.argv[1:]
+    valflags = {"--jobs", "--allow", "--emit-candidates"}
+    args, i = [], 0
+    while i < len(raw):
+        if raw[i] in valflags:
+            i += 2
+            continue
+        if raw[i].startswith("--"):
+            i += 1
+            continue
+        args.append(raw[i])
+        i += 1
     out = "jobs.json"
     if "--jobs" in sys.argv:
         out = sys.argv[sys.argv.index("--jobs") + 1]
@@ -122,10 +135,42 @@ def main():
     prev = json.load(open(out, encoding="utf-8")) if os.path.exists(out) else {"jobs": []}
     jobs = prev.get("jobs", [])
     by_id = {j["id"]: j for j in jobs}
+    allow = None
+    citymap = {}
+    if "--allow" in sys.argv:
+        a = json.load(open(sys.argv[sys.argv.index("--allow") + 1], encoding="utf-8"))
+        if isinstance(a, dict):
+            allow = set(a.get("ids") or [])
+            citymap = a.get("cities") or {}
+        else:
+            allow = set(a)
+    refreshed = 0
+    for jid in {j["id"] for j in parsed}:
+        k = by_id.get(jid)
+        if k and (k.get("verified_at") or "") < today.isoformat():
+            k["verified_at"] = today.isoformat()
+            refreshed += 1
+    cands = []
+    for j in parsed:
+        if j["id"] in by_id:
+            continue
+        if any(norm_ar(k.get("city")) == norm_ar(j["city"]) and same_employer(k.get("company"), j["company"]) and title_key(k.get("title")) == title_key(j["title"]) for k in jobs):
+            continue
+        cands.append({"id": j["id"], "url": j["url"], "title": j["title"], "company": j["company"], "city": j["city_en"]})
+    if "--emit-candidates" in sys.argv:
+        json.dump(cands, open(sys.argv[sys.argv.index("--emit-candidates") + 1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"candidates {len(cands)}; refreshed {refreshed}", file=sys.stderr)
     added = 0
     for j in parsed:
         if j["id"] in by_id:
             continue
+        if allow is not None and j["id"] not in allow:
+            continue
+        ov = citymap.get(j["id"])
+        if ov:
+            j["city_en"] = ov
+            j["city"] = city_ar(ov)
+            j["city_level"] = "city"
         dup = None
         for k in jobs:
             if norm_ar(k.get("city")) == norm_ar(j["city"]) and same_employer(k.get("company"), j["company"]) and title_key(k.get("title")) == title_key(j["title"]):
@@ -156,7 +201,9 @@ def main():
         "jobs": jobs,
     }
     with open(out, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=1)
+        f.write('{"generated_at":%s,"count":%d,"jobs":[\n%s\n]}\n' % (
+            json.dumps(payload["generated_at"]), payload["count"],
+            ",\n".join(json.dumps(j, ensure_ascii=False, separators=(",", ":")) for j in payload["jobs"])))
     sk = {}
     try:
         old = json.load(open(os.path.join(os.path.dirname(os.path.abspath(out)) or ".", "skills.json"), encoding="utf-8"))
