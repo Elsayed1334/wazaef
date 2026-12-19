@@ -8,6 +8,9 @@ on:
 permissions:
   contents: write
 
+env:
+  TZ: Asia/Riyadh
+
 jobs:
   publish:
     runs-on: ubuntu-latest
