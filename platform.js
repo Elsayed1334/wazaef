@@ -331,7 +331,7 @@
     el('pCv').value = p.cv || '';
     el('pCerts').value = p.certs || '';
     el('pAbout').value = p.about || '';
-    el('pVisible').checked = p.visible !== false;
+    el('pVisible').checked = p.visible === true;
     el('pShowPhone').checked = p.showPhone === true;
     el('pShowEmail').checked = p.showEmail === true;
     el('pShowCv').checked = p.showCv === true;
@@ -395,6 +395,7 @@
   }
 
   function profileMatches(p) {
+    if (state.pCountry && norm(p.country) !== norm(state.pCountry)) return false;
     if (state.pCity && norm(p.city) !== norm(state.pCity)) return false;
     if (state.pYears) {
       var r = state.pYears.split('-'), y = +p.years || 0;
@@ -436,6 +437,14 @@
         + '</article>';
     }).join('');
     fillCitySelect('pfCity', state.profiles.map(function (p) { return p.city; }), state.pCity);
+    var pc = el('pfCountry');
+    if (pc && !pc.dataset.done) {
+      var cs = {};
+      state.profiles.forEach(function (p) { if (p.country) cs[p.country] = 1; });
+      Object.keys(cs).sort().forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; pc.appendChild(o); });
+      pc.dataset.done = '1';
+      pc.addEventListener('change', function () { state.pCountry = pc.value; renderTalent(); });
+    }
   }
 
   function profileModal(uid) {
