@@ -236,7 +236,30 @@
     fillSelect(el("type"), Object.keys(types).sort());
   }
   function cityName(j) { return LANG === "en" ? (CITY_EN[j.city] || j.city || "") : (j.city || j.country_ar); }
-  function countryName(j) { return LANG === "en" ? (j.country === "SA" ? "Saudi Arabia" : "Egypt") : j.country_ar; }
+  var COUNTRY_ORDER = ["SA", "AE", "KW", "QA", "BH", "OM", "EG", "JO", "PS", "LB", "SY", "IQ", "YE", "SD", "LY", "TN", "DZ", "MA", "MR"];
+  var COUNTRY_EN = { SA: "Saudi Arabia", AE: "UAE", KW: "Kuwait", QA: "Qatar", BH: "Bahrain", OM: "Oman", EG: "Egypt", JO: "Jordan", PS: "Palestine", LB: "Lebanon", SY: "Syria", IQ: "Iraq", YE: "Yemen", SD: "Sudan", LY: "Libya", TN: "Tunisia", DZ: "Algeria", MA: "Morocco", MR: "Mauritania" };
+  var COUNTRY_AR = { SA: "السعودية", AE: "الإمارات", KW: "الكويت", QA: "قطر", BH: "البحرين", OM: "عُمان", EG: "مصر", JO: "الأردن", PS: "فلسطين", LB: "لبنان", SY: "سوريا", IQ: "العراق", YE: "اليمن", SD: "السودان", LY: "ليبيا", TN: "تونس", DZ: "الجزائر", MA: "المغرب", MR: "موريتانيا" };
+  function countryLabel(code) { return LANG === "en" ? (COUNTRY_EN[code] || code) : (COUNTRY_AR[code] || code); }
+  function countryName(j) { return countryLabel(j.country) || j.country_ar || ""; }
+  function renderCountryChips() {
+    var box = document.querySelector("#country-chips");
+    if (!box) return;
+    var counts = {};
+    state.jobs.forEach(function (j) { if (j.country) counts[j.country] = (counts[j.country] || 0) + 1; });
+    var order = COUNTRY_ORDER.filter(function (c) { return counts[c]; });
+    Object.keys(counts).forEach(function (c) { if (order.indexOf(c) < 0) order.push(c); });
+    var html = '<button class="chip' + (state.country ? "" : " on") + '" data-country="" type="button">' + (LANG === "en" ? "All" : "الكل") + " (" + state.jobs.length + ")</button>";
+    html += order.map(function (c) {
+      return '<button class="chip' + (state.country === c ? " on" : "") + '" data-country="' + c + '" type="button">' + countryLabel(c) + " (" + counts[c] + ")</button>";
+    }).join("");
+    box.innerHTML = html;
+    box.querySelectorAll(".chip").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        state.country = chip.dataset.country || "";
+        state.city = ""; refreshSelects(); render();
+      });
+    });
+  }
   function levelName(l) { return LANG === "en" ? ({ "مبتدئ": "Entry", "متوسط": "Mid", "خبير": "Senior" }[l] || l) : l; }
   function typeName(t) { return LANG === "en" ? ({ "دوام كامل": "Full-time", "دوام جزئي": "Part-time", "متدرب": "Internship", "عن بعد": "Remote" }[t] || t) : t; }
   function daysAgo(ds) {
@@ -286,13 +309,14 @@
     el("empty").hidden = list.length !== 0;
     el("result-count").textContent = list.length + " " + T.results + (list.length !== state.jobs.length ? " " + T.of + " " + state.jobs.length : "");
     var chips = [];
-    if (state.country) chips.push(state.country === "SA" ? (LANG === "en" ? "Saudi Arabia" : "السعودية") : (LANG === "en" ? "Egypt" : "مصر"));
+    if (state.country) chips.push(countryLabel(state.country));
     if (state.city) chips.push(state.city);
     if (state.level) chips.push(levelName(state.level));
     if (state.type) chips.push(typeName(state.type));
     if (state.minMatch) chips.push(T.match + " ≥ " + state.minMatch + "%");
     if (state.q) chips.push("«" + state.q + "»");
     el("active-filters").textContent = chips.length ? (LANG === "en" ? "Filter: " : "فلتر: ") + chips.join(" · ") : "";
+    renderCountryChips();
     syncUrl();
   }
   function syncUrl() {
