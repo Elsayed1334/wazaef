@@ -13,7 +13,27 @@ from datetime import date, datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from refresh import skills_in, title_key, same_employer, level_of, norm_ar  # noqa: E402
 
-COUNTRY = {"saudi-arabia": ("SA", "السعودية"), "egypt": ("EG", "مصر")}
+COUNTRY = {
+    "saudi-arabia": ("SA", "السعودية"),
+    "uae": ("AE", "الإمارات"),
+    "kuwait": ("KW", "الكويت"),
+    "qatar": ("QA", "قطر"),
+    "bahrain": ("BH", "البحرين"),
+    "oman": ("OM", "عُمان"),
+    "egypt": ("EG", "مصر"),
+    "jordan": ("JO", "الأردن"),
+    "palestine": ("PS", "فلسطين"),
+    "lebanon": ("LB", "لبنان"),
+    "syria": ("SY", "سوريا"),
+    "iraq": ("IQ", "العراق"),
+    "yemen": ("YE", "اليمن"),
+    "sudan": ("SD", "السودان"),
+    "libya": ("LY", "ليبيا"),
+    "tunisia": ("TN", "تونس"),
+    "algeria": ("DZ", "الجزائر"),
+    "morocco": ("MA", "المغرب"),
+    "mauritania": ("MR", "موريتانيا"),
+}
 REL = re.compile(r"(\d+)\+?\s*(day|hour|week|month)s?\s+ago", re.I)
 
 
@@ -39,6 +59,12 @@ CITY_AR = {
     "6th of october": "6 أكتوبر", "port said": "بورسعيد", "suez": "السويس", "ismailia": "الإسماعيلية",
     "mansoura": "المنصورة", "tanta": "طنطا", "zagazig": "الزقازيق", "aswan": "أسوان", "luxor": "الأقصر",
     "sharqia": "الشرقية", "dubai": "دبي", "abu dhabi": "أبوظبي", "doha": "الدوحة", "kuwait city": "الكويت",
+    "sharjah": "الشارقة", "ajman": "عجمان", "al ain": "العين", "ras al khaimah": "رأس الخيمة",
+    "fujairah": "الفجيرة", "umm al quwain": "أم القيوين", "hawalli": "حولي", "salmiya": "السالمية",
+    "farwaniya": "الفروانية", "al ahmadi": "الأحمدي", "al rayyan": "الريان", "al wakrah": "الوكرة",
+    "al khor": "الخور", "manama": "المنامة", "muharraq": "المحرق", "riffa": "الرفاع", "isa town": "مدينة عيسى",
+    "muscat": "مسقط", "salalah": "صلالة", "sohar": "صحار", "nizwa": "نزوى", "seeb": "السيب", "barka": "بركاء",
+    "sur": "صور", "ibri": "عبري",
 }
 
 
@@ -62,7 +88,7 @@ def parse_card(card, today):
             break
     city = ""
     for l in lines:
-        mm = re.match(r"^(.+?),\s*(Saudi Arabia|Egypt|United Arab Emirates|Qatar|Kuwait)$", l)
+        mm = re.match(r"^(.+?),\s*(Saudi Arabia|Egypt|United Arab Emirates|Qatar|Kuwait|Bahrain|Oman)$", l)
         if mm:
             city = mm.group(1).strip()
             break
