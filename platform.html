@@ -184,7 +184,7 @@
         <b>إيه اللي مش هيظهر؟</b>
         <div id="privacyHide" class="pv-line">رقم الجوال والإيميل ولينك السيرة — مش بيظهروا في الصفحة ولا في البيانات العامة. اللي عايز يوصلك بيبعت طلب تواصل.</div>
       </div>
-      <label class="check"><input type="checkbox" id="pVisible" checked> أظهر ملفي للشركات على المنصة</label>
+      <label class="check"><input type="checkbox" id="pVisible"> أظهر ملفي للشركات على المنصة (افتراضيًا مقفول — مفيش بيانات تواصل تظهر غير لما تفعّله)</label>
       <div class="switches">
         <label class="check"><input type="checkbox" id="pShowPhone"> اسمح بعرض رقم الجوال لمن يطلب التواصل</label>
         <label class="check"><input type="checkbox" id="pShowEmail"> اسمح بعرض الإيميل لمن يطلب التواصل</label>
@@ -207,6 +207,7 @@
         <input id="pq" type="search" inputmode="search" placeholder="دوّر بالاسم أو التخصص أو المؤهل…" aria-label="بحث في الملفات">
       </div>
       <div class="selects">
+        <label class="field">الدولة<select id="pfCountry"><option value="">كل الدول</option></select></label>
         <label class="field">المدينة<select id="pfCity"><option value="">كل المدن</option></select></label>
         <label class="field">سنوات الخبرة<select id="pfYears">
           <option value="">الكل</option>
