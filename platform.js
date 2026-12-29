@@ -410,13 +410,18 @@
     v.guest = !!state.user.guest;
     v.token = tokenFor('profiles', v.uid);
     var picked = el('pCvFile') && el('pCvFile').files && el('pCvFile').files[0];
-    var prep = Promise.resolve();
+    var saveProfile = function () { return apiPost({ action: 'saveProfile', profile: v }); };
+    var prep = saveProfile();
     if (picked) {
+      prep = prep.then(function (r0) {
+        if (!r0 || !r0.ok) throw new Error((r0 && r0.message) || 'upload');
+        return r0;
+      });
       var mime = cvMime(picked);
       if (!mime) { btn.disabled = false; btn.textContent = 'احفظ ملفي'; return showMsg('profileMsg', 'الملف لازم يكون PDF أو Word.'); }
       if (picked.size > 2 * 1024 * 1024) { btn.disabled = false; btn.textContent = 'احفظ ملفي'; return showMsg('profileMsg', 'حجم الملف أكبر من ٢ ميجا — اضغطه أو ارفع نسخة أصغر.'); }
       btn.textContent = 'بنرفع السيرة…';
-      prep = fileToBase64(picked).then(function (b64) {
+      prep = prep.then(function () { return fileToBase64(picked); }).then(function (b64) {
         return apiPost({ action: 'uploadCv', uid: v.uid, token: v.token, name: picked.name, mime: mime, data: b64 });
       }).then(function (up) {
         if (!up || !up.ok) throw new Error((up && up.message) || 'upload');
@@ -424,7 +429,8 @@
         v.cvName = picked.name;
       });
     }
-    prep.then(function () { return apiPost({ action: 'saveProfile', profile: v }); }).then(function (r) {
+    prep.then(function () { return picked ? saveProfile() : null; }).then(function (r) {
+      if (picked) r = { ok: true };
       btn.disabled = false; btn.textContent = 'احفظ ملفي';
       if (!r || !r.ok) throw new Error((r && r.error) || 'api');
       state.myProfile = v;
