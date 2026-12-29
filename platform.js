@@ -44,6 +44,43 @@
   }
   function isEmail(s) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s); }
   function isUrl(s) { return /^https?:\/\/\S+$/i.test(s); }
+  var CV_MIME = {
+    pdf: 'application/pdf',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  };
+  function cvMime(f) {
+    var n = String((f && f.name) || '').toLowerCase();
+    if (/\.pdf$/.test(n)) return CV_MIME.pdf;
+    if (/\.docx$/.test(n)) return CV_MIME.docx;
+    if (/\.doc$/.test(n)) return CV_MIME.doc;
+    return '';
+  }
+  function fileToBase64(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result).split(',')[1] || ''); };
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+  function downloadCv(uid) {
+    toast('بنحمّل السيرة…');
+    fetch(API + '?action=cv&id=' + encodeURIComponent(uid) + '&t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok || !d.data) throw new Error('cv');
+        var bin = atob(d.data), arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var blob = new Blob([arr], { type: d.mime || 'application/octet-stream' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = d.name || 'cv';
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
+      })
+      .catch(function () { toast('السيرة ماقدرناش نجيبها — جرّب تاني'); });
+  }
   function linkFor(v) {
     v = String(v || '').trim();
     if (isUrl(v)) return { href: v, text: v };
@@ -328,7 +365,10 @@
     if (p.country) el('pCountry').value = p.country;
     el('pPhone').value = p.phone || '';
     el('pEmail').value = p.email || (state.user && !state.user.isAnonymous ? state.user.email : '') || '';
-    el('pCv').value = p.cv || '';
+    var savedCv = String(p.cv || '');
+    el('pCv').value = savedCv.indexOf('file:') === 0 ? '' : savedCv;
+    if (el('pCvFile')) el('pCvFile').value = '';
+    if (el('pCvState')) el('pCvState').textContent = savedCv.indexOf('file:') === 0 ? 'السيرة مرفوعة ✓ — ارفع ملف جديد لو عايز تغيّرها' : '';
     el('pCerts').value = p.certs || '';
     el('pAbout').value = p.about || '';
     el('pVisible').checked = p.visible === true;
@@ -369,7 +409,22 @@
     v.uid = uidFor(state.user);
     v.guest = !!state.user.guest;
     v.token = tokenFor('profiles', v.uid);
-    apiPost({ action: 'saveProfile', profile: v }).then(function (r) {
+    var picked = el('pCvFile') && el('pCvFile').files && el('pCvFile').files[0];
+    var prep = Promise.resolve();
+    if (picked) {
+      var mime = cvMime(picked);
+      if (!mime) { btn.disabled = false; btn.textContent = 'احفظ ملفي'; return showMsg('profileMsg', 'الملف لازم يكون PDF أو Word.'); }
+      if (picked.size > 2 * 1024 * 1024) { btn.disabled = false; btn.textContent = 'احفظ ملفي'; return showMsg('profileMsg', 'حجم الملف أكبر من ٢ ميجا — اضغطه أو ارفع نسخة أصغر.'); }
+      btn.textContent = 'بنرفع السيرة…';
+      prep = fileToBase64(picked).then(function (b64) {
+        return apiPost({ action: 'uploadCv', uid: v.uid, token: v.token, name: picked.name, mime: mime, data: b64 });
+      }).then(function (up) {
+        if (!up || !up.ok) throw new Error((up && up.message) || 'upload');
+        v.cv = 'file:' + up.fileId;
+        v.cvName = picked.name;
+      });
+    }
+    prep.then(function () { return apiPost({ action: 'saveProfile', profile: v }); }).then(function (r) {
       btn.disabled = false; btn.textContent = 'احفظ ملفي';
       if (!r || !r.ok) throw new Error((r && r.error) || 'api');
       state.myProfile = v;
@@ -379,9 +434,10 @@
       showMsg('profileMsg', v.visible ? 'الملف اتحفظ وظاهر للشركات ✓' : 'الملف اتحفظ (مخفي عن الشركات) ✓', true);
       toast('ملفك اتحفظ');
       loadProfiles();
-    }).catch(function () {
+    }).catch(function (err) {
       btn.disabled = false; btn.textContent = 'احفظ ملفي';
-      showMsg('profileMsg', 'الحفظ ماقدروش يكمّل — جرّب تاني بعد شوية.');
+      var m = err && err.message && err.message !== 'upload' && err.message !== 'Error' ? err.message : 'الحفظ ماقدروش يكمّل — جرّب تاني بعد شوية.';
+      showMsg('profileMsg', m);
     });
   }
 
@@ -521,7 +577,10 @@
       var out = [];
       if (r.phone) out.push('<a href="https://wa.me/' + esc(String(r.phone).replace(/[^\d]/g, '')) + '" target="_blank" rel="noopener">' + esc(r.phone) + '</a>');
       if (r.email) out.push('<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>');
-      if (r.cv) out.push('<a href="' + esc(r.cv) + '" target="_blank" rel="noopener">السيرة الذاتية</a>');
+      if (r.cv) {
+        if (String(r.cv).indexOf('file:') === 0) out.push('<a href="#" data-cvdl="' + esc(uid) + '">السيرة الذاتية (تحميل)</a>');
+        else out.push('<a href="' + esc(r.cv) + '" target="_blank" rel="noopener">السيرة الذاتية</a>');
+      }
       box.innerHTML = out.length ? out.join(' · ') : 'صاحب الملف قافل التواصل المباشر — تقدر تبلغ عن الملف أو تدوّر على حد تاني.';
     }).catch(function () { box.textContent = 'مش قادرين نجيب بيانات التواصل دلوقتي.'; });
   }
