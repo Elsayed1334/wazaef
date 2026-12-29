@@ -246,6 +246,54 @@
       <a href="https://t.me/MIHNA870" target="_blank" rel="noopener">قناة تلجرام</a>
       <a href="match.html">سيرتك مقابل السوق</a>
       <a href="interview/">أسئلة المقابلات</a>
+      <a href="salary/">الرواتب</a>
+    </div>
+    <div class="foot-note">خدمة مجانية من شبكة إتقان. بياناتك بتتحفظ عشان تظهر للشركات لو انت اختارت كده — تقدر تخفيها أو تمسحها في أي وقت من تبويب «ملفي».</div>
+  </div>
+</footer>
+
+<!-- auth modal -->
+<div class="modal" id="authModal" hidden>
+  <div class="modal-box auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-head">
+      <h3 id="authTitle">دخول بالإيميل</h3>
+      <button class="x-btn" id="authClose" type="button" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="auth-tabs">
+      <button class="btn ghost sm" id="tabIn" type="button">دخول</button>
+      <button class="btn ghost sm" id="tabUp" type="button">حساب جديد</button>
+    </div>
+    <input id="authEmail" type="email" inputmode="email" placeholder="بريدك الإلكتروني" autocomplete="email">
+    <input id="authPass" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="current-password">
+    <div class="row" style="display:flex;gap:8px;margin-top:8px">
+      <button class="go" id="authGo" type="button" style="flex:1;justify-content:center">دخول</button>
+    </div>
+    <div class="msg" id="authMsg" role="status"></div>
+    <div class="divider">أو</div>
+    <button class="btn ghost" id="guestGo" type="button" style="width:100%;justify-content:center">متابعة كضيف (من غير تسجيل)</button>
+    <p class="note" style="font-size:12.5px;color:#5b6b86;margin:10px 0 0">الضيف يقدر ينشر وظيفة ويعمل ملف على طول. الحساب بالإيميل بيخلّي الملف والمنشورات معاك على أي جهاز، وتقدر تعدّلها بعدين.</p>
+  </div>
+</div>
+
+<!-- profile view modal -->
+<div class="modal" id="viewModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+    <div class="modal-head">
+      <h3 id="viewTitle">ملف مهني</h3>
+      <button class="x-btn" id="viewClose" type="button" aria-label="إغلاق">✕</button>
+    </div>
+    <div id="viewBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="platform.js?v=7"></script>
+<!--itqan-net-footer--><nav class="itqan-net" aria-label="مواقع شبكة إتقان" style="margin:28px 0 0;padding:16px 12px;border-top:1px solid rgba(128,128,128,.35);display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;align-items:center;font-size:13px;line-height:1.9;text-align:center"><b style="font-weight:700">شبكة إتقان:</b> <a href="https://sanad.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">سند — شهادات ومهنة</a> <a href="https://zomala.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">إتقان SOCPA</a> <a href="https://itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">إتقان IFRS</a> <a href="https://dashboard.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">لوحة المحاسب</a> <a href="https://monjez.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">منجز — خدمات ومعاملات</a> <a href="https://network.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">كل مواقع الشبكة</a></nav>
+<script src="https://elsayed1334.github.io/ads/ads.js?v=2" defer></script>
+</body>
+</html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <link rel="stylesheet" href="https://elsayed1334.github.io/xnet.css?v=6">
@@ -493,50 +541,3 @@
       <a href="https://t.me/MIHNA870" target="_blank" rel="noopener">قناة تلجرام</a>
       <a href="match.html">سيرتك مقابل السوق</a>
       <a href="interview/">أسئلة المقابلات</a>
-      <a href="salary/">الرواتب</a>
-    </div>
-    <div class="foot-note">خدمة مجانية من شبكة إتقان. بياناتك بتتحفظ عشان تظهر للشركات لو انت اختارت كده — تقدر تخفيها أو تمسحها في أي وقت من تبويب «ملفي».</div>
-  </div>
-</footer>
-
-<!-- auth modal -->
-<div class="modal" id="authModal" hidden>
-  <div class="modal-box auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-    <div class="modal-head">
-      <h3 id="authTitle">دخول بالإيميل</h3>
-      <button class="x-btn" id="authClose" type="button" aria-label="إغلاق">✕</button>
-    </div>
-    <div class="auth-tabs">
-      <button class="btn ghost sm" id="tabIn" type="button">دخول</button>
-      <button class="btn ghost sm" id="tabUp" type="button">حساب جديد</button>
-    </div>
-    <input id="authEmail" type="email" inputmode="email" placeholder="بريدك الإلكتروني" autocomplete="email">
-    <input id="authPass" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="current-password">
-    <div class="row" style="display:flex;gap:8px;margin-top:8px">
-      <button class="go" id="authGo" type="button" style="flex:1;justify-content:center">دخول</button>
-    </div>
-    <div class="msg" id="authMsg" role="status"></div>
-    <div class="divider">أو</div>
-    <button class="btn ghost" id="guestGo" type="button" style="width:100%;justify-content:center">متابعة كضيف (من غير تسجيل)</button>
-    <p class="note" style="font-size:12.5px;color:#5b6b86;margin:10px 0 0">الضيف يقدر ينشر وظيفة ويعمل ملف على طول. الحساب بالإيميل بيخلّي الملف والمنشورات معاك على أي جهاز، وتقدر تعدّلها بعدين.</p>
-  </div>
-</div>
-
-<!-- profile view modal -->
-<div class="modal" id="viewModal" hidden>
-  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
-    <div class="modal-head">
-      <h3 id="viewTitle">ملف مهني</h3>
-      <button class="x-btn" id="viewClose" type="button" aria-label="إغلاق">✕</button>
-    </div>
-    <div id="viewBody"></div>
-  </div>
-</div>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script src="platform.js?v=7"></script>
-<!--itqan-net-footer--><nav class="itqan-net" aria-label="مواقع شبكة إتقان" style="margin:28px 0 0;padding:16px 12px;border-top:1px solid rgba(128,128,128,.35);display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;align-items:center;font-size:13px;line-height:1.9;text-align:center"><b style="font-weight:700">شبكة إتقان:</b> <a href="https://sanad.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">سند — شهادات ومهنة</a> <a href="https://zomala.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">إتقان SOCPA</a> <a href="https://itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">إتقان IFRS</a> <a href="https://dashboard.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">لوحة المحاسب</a> <a href="https://monjez.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">منجز — خدمات ومعاملات</a> <a href="https://network.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">كل مواقع الشبكة</a></nav>
-<script src="https://elsayed1334.github.io/ads/ads.js?v=2" defer></script>
-</body>
-</html>
